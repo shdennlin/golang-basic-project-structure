@@ -1,0 +1,41 @@
+services:
+
+  postgres:
+    image: postgres:16.2
+    container_name: redemption-backend_pgdb
+    restart: always
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: redemption
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready", "-d", "db_prod"]
+      interval: 30s
+      timeout: 60s
+      retries: 10
+      start_period: 80s  
+    volumes:
+      - postres-data:/var/lib/postgresql/data
+
+  pgadmin:
+    image: dpage/pgadmin4:8.12
+    container_name: redemption-backend_pgadmin4
+    restart: always
+    ports:
+      - "8990:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@domain.com
+      PGADMIN_DEFAULT_PASSWORD: password
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postres-data:
+    name: postres-data
+  pgadmin-data:
+    name: pgadmin-data
