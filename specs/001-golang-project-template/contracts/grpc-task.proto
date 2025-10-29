@@ -1,0 +1,205 @@
+syntax = "proto3";
+
+package task.v1;
+
+option go_package = "github.com/yourusername/golang-basic-project-structure/api/proto/task/v1;taskv1";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+// TaskService provides task management operations
+service TaskService {
+  // Create a new task
+  rpc CreateTask(CreateTaskRequest) returns (TaskResponse);
+
+  // Get a task by ID
+  rpc GetTask(GetTaskRequest) returns (TaskResponse);
+
+  // List tasks for the authenticated user
+  rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
+
+  // Update an existing task
+  rpc UpdateTask(UpdateTaskRequest) returns (TaskResponse);
+
+  // Delete a task
+  rpc DeleteTask(DeleteTaskRequest) returns (google.protobuf.Empty);
+
+  // List attachments for a task
+  rpc ListAttachments(ListAttachmentsRequest) returns (ListAttachmentsResponse);
+
+  // Get download URL for an attachment
+  rpc GetAttachmentDownloadURL(GetAttachmentRequest) returns (AttachmentURLResponse);
+}
+
+// UserService provides user management operations
+service UserService {
+  // Register a new user
+  rpc Register(RegisterRequest) returns (AuthResponse);
+
+  // Login and get JWT token
+  rpc Login(LoginRequest) returns (AuthResponse);
+
+  // Get current user profile
+  rpc GetMe(google.protobuf.Empty) returns (UserResponse);
+
+  // Update current user profile
+  rpc UpdateMe(UpdateUserRequest) returns (UserResponse);
+}
+
+// HealthService provides health and readiness checks
+service HealthService {
+  // Health check
+  rpc Check(google.protobuf.Empty) returns (HealthResponse);
+
+  // Readiness check
+  rpc Ready(google.protobuf.Empty) returns (ReadyResponse);
+}
+
+// Enums
+
+enum TaskStatus {
+  TASK_STATUS_UNSPECIFIED = 0;
+  TASK_STATUS_PENDING = 1;
+  TASK_STATUS_IN_PROGRESS = 2;
+  TASK_STATUS_COMPLETED = 3;
+  TASK_STATUS_CANCELLED = 4;
+}
+
+enum TaskPriority {
+  TASK_PRIORITY_UNSPECIFIED = 0;
+  TASK_PRIORITY_LOW = 1;
+  TASK_PRIORITY_MEDIUM = 2;
+  TASK_PRIORITY_HIGH = 3;
+  TASK_PRIORITY_URGENT = 4;
+}
+
+// Messages
+
+message Task {
+  string id = 1;
+  string user_id = 2;
+  string title = 3;
+  string description = 4;
+  TaskStatus status = 5;
+  TaskPriority priority = 6;
+  google.protobuf.Timestamp due_date = 7;
+  google.protobuf.Timestamp completed_at = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+message User {
+  string id = 1;
+  string email = 2;
+  string name = 3;
+  bool is_active = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+message Attachment {
+  string id = 1;
+  string task_id = 2;
+  string file_name = 3;
+  int64 file_size = 4;
+  string mime_type = 5;
+  string uploaded_by = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+// Request/Response Messages
+
+message CreateTaskRequest {
+  string title = 1;
+  string description = 2;
+  TaskPriority priority = 3;
+  google.protobuf.Timestamp due_date = 4;
+}
+
+message GetTaskRequest {
+  string id = 1;
+}
+
+message ListTasksRequest {
+  TaskStatus status = 1;
+  TaskPriority priority = 2;
+  int32 offset = 3;
+  int32 limit = 4;
+}
+
+message UpdateTaskRequest {
+  string id = 1;
+  string title = 2;
+  string description = 3;
+  TaskStatus status = 4;
+  TaskPriority priority = 5;
+  google.protobuf.Timestamp due_date = 6;
+}
+
+message DeleteTaskRequest {
+  string id = 1;
+}
+
+message TaskResponse {
+  Task task = 1;
+}
+
+message ListTasksResponse {
+  repeated Task tasks = 1;
+  int64 total = 2;
+  int32 offset = 3;
+  int32 limit = 4;
+}
+
+message ListAttachmentsRequest {
+  string task_id = 1;
+}
+
+message GetAttachmentRequest {
+  string id = 1;
+}
+
+message ListAttachmentsResponse {
+  repeated Attachment attachments = 1;
+}
+
+message AttachmentURLResponse {
+  string url = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}
+
+message RegisterRequest {
+  string email = 1;
+  string name = 2;
+  string password = 3;
+}
+
+message LoginRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message AuthResponse {
+  User user = 1;
+  string token = 2;
+  google.protobuf.Timestamp expires_at = 3;
+}
+
+message UserResponse {
+  User user = 1;
+}
+
+message UpdateUserRequest {
+  string name = 1;
+  string email = 2;
+}
+
+message HealthResponse {
+  string status = 1;
+  google.protobuf.Timestamp timestamp = 2;
+}
+
+message ReadyResponse {
+  string status = 1;
+  map<string, string> checks = 2;
+}
