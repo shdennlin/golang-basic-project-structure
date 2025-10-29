@@ -1,0 +1,66 @@
+# Default configuration
+server:
+  rest:
+    enabled: true
+    port: 8080
+    host: "0.0.0.0"
+  grpc:
+    enabled: true
+    port: 9090
+    host: "0.0.0.0"
+  graphql:
+    enabled: false
+    port: 8081
+    host: "0.0.0.0"
+    playground_path: "/playground"
+  websocket:
+    enabled: false
+    port: 8082
+    host: "0.0.0.0"
+
+database:
+  type: "postgres"  # postgres, mongodb, sqlite
+  postgres:
+    host: "localhost"
+    port: 5432
+    user: "postgres"
+    password: "postgres"
+    database: "taskdb"
+    sslmode: "disable"
+    max_open_conns: 25
+    max_idle_conns: 5
+    conn_max_lifetime: "5m"
+  mongodb:
+    uri: "mongodb://localhost:27017"
+    database: "taskdb"
+  sqlite:
+    path: "./data/taskdb.sqlite"
+
+storage:
+  type: "minio"  # minio, local
+  minio:
+    endpoint: "localhost:9000"
+    access_key: "minioadmin"
+    secret_key: "minioadmin"
+    bucket: "tasks"
+    use_ssl: false
+    region: "us-east-1"
+  local:
+    base_path: "./uploads"
+
+log:
+  level: "info"  # debug, info, warn, error, fatal
+  format: "json"  # json, console
+
+jwt:
+  secret: "change-me-in-production"
+  expiration_hours: 24
+  refresh_days: 7
+  issuer: "golang-basic-project-structure"
+
+redis:
+  enabled: false
+  host: "localhost"
+  port: 6379
+  password: ""
+  db: 0

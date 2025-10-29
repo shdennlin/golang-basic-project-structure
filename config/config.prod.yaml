@@ -1,0 +1,31 @@
+# Production environment overrides
+log:
+  level: "info"
+  format: "json"
+
+server:
+  rest:
+    enabled: true
+  grpc:
+    enabled: true
+  graphql:
+    enabled: false  # Disable GraphQL playground in production
+  websocket:
+    enabled: false
+
+database:
+  postgres:
+    sslmode: "require"
+    max_open_conns: 50
+    max_idle_conns: 10
+    conn_max_lifetime: "10m"
+
+storage:
+  minio:
+    use_ssl: true
+
+redis:
+  enabled: true
+
+# Production JWT secret should be set via environment variable
+# JWT_SECRET=your-production-secret

@@ -1,0 +1,409 @@
+# Modern Golang Project Template
+
+A comprehensive, production-ready Go project template demonstrating modern architectural patterns, best practices, and multiple API interfaces. This template provides a working Task Management example application showcasing Clean Architecture, database abstraction, observability, and containerization.
+
+## Features
+
+### 🏗️ Architecture
+- **Clean Architecture** with clear separation of concerns (Domain, Application, Adapter, Infrastructure)
+- **Domain-Driven Design** patterns with entities, value objects, and repositories
+- **Dependency Injection** for testability and flexibility
+- **Repository Pattern** for database abstraction
+
+### 🌐 Multiple API Interfaces
+- **REST API** with Chi router (lightweight, idiomatic Go)
+- **gRPC** for high-performance service-to-service communication
+- **GraphQL** with gqlgen for flexible data queries
+- **WebSocket** for real-time updates (optional)
+
+### 💾 Database Support
+- **PostgreSQL** (primary) with GORM ORM
+- **MongoDB** (alternative) for document storage
+- **SQLite** for testing
+- **Database migrations** with golang-migrate
+
+### 📦 Object Storage
+- **MinIO** for S3-compatible object storage
+- **Local filesystem** fallback for development
+
+### 📊 Observability
+- **Structured Logging** with Zerolog (zero-allocation)
+- **Metrics** with Prometheus
+- **Distributed Tracing** with OpenTelemetry
+- **Health Checks** for readiness and liveness probes
+
+### 🔒 Security
+- **JWT Authentication** with token validation
+- **Input Validation** with custom validators
+- **CORS** middleware
+- **Rate Limiting** (configurable)
+
+### 🧪 Testing
+- **Unit Tests** with standard Go testing
+- **Integration Tests** with testcontainers
+- **E2E Tests** for complete user journeys
+- **Mocking** with gomock
+- **Test Coverage** reporting
+
+### 🐳 Containerization
+- **Docker** with multi-stage builds
+- **Docker Compose** for local development
+- **Kubernetes** manifests for production deployment
+
+### 🛠️ Development Tools
+- **Makefile** for common tasks
+- **golangci-lint** for code quality
+- **Air** for hot reload during development
+- **CI/CD** with GitHub Actions (optional)
+
+## Quick Start
+
+### Prerequisites
+
+- **Go** 1.25.3 or higher
+- **Docker** and Docker Compose
+- **Make** (optional, but recommended)
+
+### Installation
+
+1. Clone the repository:
+```bash
+git clone https://github.com/shdennlin/golang-basic-project-structure.git
+cd golang-basic-project-structure
+```
+
+2. Start all services with Docker Compose:
+```bash
+docker compose up -d
+```
+
+3. Verify the API is running:
+```bash
+curl http://localhost:8080/api/v1/health
+# Expected: {"status":"healthy"}
+```
+
+### Access Services
+
+- **REST API**: http://localhost:8080
+- **gRPC API**: localhost:9090
+- **GraphQL**: http://localhost:8081/playground
+- **Swagger UI**: http://localhost:8080/swagger/
+- **MinIO Console**: http://localhost:9001 (minioadmin/minioadmin)
+- **Prometheus Metrics**: http://localhost:8080/metrics
+
+## Development
+
+### Running Locally
+
+```bash
+# Install dependencies
+go mod download
+
+# Run database migrations
+make migrate-up
+
+# Start the API server
+make run
+
+# Or with hot reload
+make run-watch
+```
+
+### Available Make Commands
+
+```bash
+make help              # Show all available commands
+
+# Development
+make run               # Run API server
+make build             # Build binary
+make test              # Run all tests
+make test-coverage     # Run tests with coverage report
+make lint              # Run linters
+make fmt               # Format code
+
+# Database
+make migrate-up        # Apply migrations
+make migrate-down      # Rollback migrations
+make db-seed           # Seed test data
+
+# Code Generation
+make generate          # Run all code generation
+make proto             # Generate gRPC code
+make graphql           # Generate GraphQL resolvers
+make mocks             # Generate test mocks
+
+# Docker
+make docker-build      # Build Docker image
+make docker-compose-up # Start all services
+```
+
+### Project Structure
+
+```
+.
+├── cmd/                    # Application entrypoints
+│   └── api/               # Main API server
+├── internal/              # Private application code
+│   ├── domain/            # Domain layer (entities, repositories)
+│   ├── application/       # Application layer (use cases, services)
+│   ├── adapter/           # Adapter layer (API handlers, repositories)
+│   └── infrastructure/    # Infrastructure layer (DB, config, DI)
+├── pkg/                   # Public shared libraries
+│   ├── logger/            # Logging utilities
+│   ├── errors/            # Error handling
+│   └── middleware/        # HTTP middleware
+├── api/                   # API contracts
+│   ├── proto/             # gRPC definitions
+│   ├── graphql/           # GraphQL schemas
+│   └── openapi/           # REST API specs
+├── tests/                 # Test files
+│   ├── integration/       # Integration tests
+│   └── e2e/               # End-to-end tests
+├── migrations/            # Database migrations
+├── docs/                  # Documentation
+├── deployments/           # Deployment configs
+│   ├── docker/            # Dockerfiles
+│   └── kubernetes/        # K8s manifests
+├── config/                # Configuration files
+└── scripts/               # Utility scripts
+```
+
+## API Examples
+
+### REST API
+
+#### Register a User
+```bash
+curl -X POST http://localhost:8080/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "user@example.com",
+    "name": "John Doe",
+    "password": "SecurePass123!"
+  }'
+```
+
+#### Create a Task
+```bash
+curl -X POST http://localhost:8080/api/v1/tasks \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Complete project setup",
+    "description": "Initialize the Go project template",
+    "priority": "HIGH"
+  }'
+```
+
+#### List Tasks
+```bash
+curl http://localhost:8080/api/v1/tasks \
+  -H "Authorization: Bearer YOUR_TOKEN"
+```
+
+### gRPC API
+
+```bash
+# Install grpcurl
+go install github.com/fullstorydev/grpcurl/cmd/grpcurl@latest
+
+# List services
+grpcurl -plaintext localhost:9090 list
+
+# Call health check
+grpcurl -plaintext localhost:9090 task.v1.HealthService/Check
+
+# Create task
+grpcurl -plaintext \
+  -H "authorization: Bearer YOUR_TOKEN" \
+  -d '{"title":"gRPC Task","priority":2}' \
+  localhost:9090 task.v1.TaskService/CreateTask
+```
+
+### GraphQL API
+
+Open the GraphQL Playground at http://localhost:8081/playground
+
+```graphql
+query {
+  me {
+    id
+    name
+    email
+    tasks {
+      tasks {
+        id
+        title
+        status
+        priority
+      }
+      total
+    }
+  }
+}
+```
+
+## Configuration
+
+Configuration can be provided via:
+1. **YAML files**: `config/config.yaml`, `config/config.dev.yaml`, `config/config.prod.yaml`
+2. **Environment variables**: Override any config value
+3. **Command-line flags**: For runtime configuration
+
+### Example Configuration
+
+```yaml
+server:
+  rest:
+    port: 8080
+    enabled: true
+  grpc:
+    port: 9090
+    enabled: true
+  graphql:
+    port: 8081
+    enabled: true
+
+database:
+  type: postgres  # or mongodb
+  postgres:
+    host: localhost
+    port: 5432
+    user: postgres
+    password: postgres
+    database: taskdb
+
+storage:
+  type: minio  # or local
+  minio:
+    endpoint: localhost:9000
+    accessKey: minioadmin
+    secretKey: minioadmin
+    bucket: tasks
+    useSSL: false
+
+log:
+  level: info  # debug, info, warn, error
+  format: json  # json or console
+```
+
+## Testing
+
+### Run Tests
+
+```bash
+# All tests
+make test
+
+# Unit tests only
+make test-unit
+
+# Integration tests (requires Docker)
+make test-integration
+
+# With coverage report
+make test-coverage
+open coverage.html
+```
+
+### Writing Tests
+
+#### Unit Test Example
+```go
+func TestTaskService_CreateTask(t *testing.T) {
+    mockRepo := mocks.NewMockTaskRepository(t)
+    service := NewTaskService(mockRepo)
+    
+    mockRepo.EXPECT().Create(gomock.Any(), gomock.Any()).Return(nil)
+    
+    task, err := service.CreateTask(context.Background(), "Test Task")
+    
+    assert.NoError(t, err)
+    assert.NotNil(t, task)
+}
+```
+
+#### Integration Test Example
+```go
+func TestTaskRepository_Integration(t *testing.T) {
+    container, db := setupTestDatabase(t)
+    defer container.Terminate(context.Background())
+    
+    repo := postgres.NewTaskRepository(db)
+    task := &model.Task{Title: "Integration Test"}
+    
+    err := repo.Create(context.Background(), task)
+    assert.NoError(t, err)
+}
+```
+
+## Deployment
+
+### Docker
+
+```bash
+# Build image
+make docker-build
+
+# Run container
+docker run -p 8080:8080 -p 9090:9090 --env-file .env golang-basic-project-structure:latest
+```
+
+### Kubernetes
+
+```bash
+# Apply manifests
+kubectl apply -f deployments/kubernetes/
+
+# Check status
+kubectl get pods
+kubectl get services
+
+# View logs
+kubectl logs -f deployment/task-api
+```
+
+## Documentation
+
+- [Architecture Overview](docs/architecture.md)
+- [REST API Documentation](docs/api-rest.md)
+- [gRPC API Documentation](docs/api-grpc.md)
+- [GraphQL API Documentation](docs/api-graphql.md)
+- [Development Guide](docs/development.md)
+
+## Technology Stack
+
+- **Language**: Go 1.25.3
+- **Web Framework**: Chi v5
+- **gRPC**: google.golang.org/grpc v1.60+
+- **GraphQL**: 99designs/gqlgen v0.17+
+- **ORM**: GORM v1.25+
+- **MongoDB**: mongo-driver v1.13+
+- **Object Storage**: MinIO Go SDK v7.0+
+- **Configuration**: Viper v1.18+
+- **Logging**: Zerolog v1.32+
+- **Metrics**: Prometheus client v1.18+
+- **Tracing**: OpenTelemetry v1.21+
+- **Testing**: testify v1.8+, gomock v1.6+, testcontainers v0.27+
+
+## Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+## License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+## Acknowledgments
+
+- Inspired by Clean Architecture principles
+- Following Go Standard Project Layout
+- Built with modern Go best practices
+
+---
+
+**Ready to build your next Go application!** 🚀
+
+For detailed documentation, see the [docs/](docs/) directory.

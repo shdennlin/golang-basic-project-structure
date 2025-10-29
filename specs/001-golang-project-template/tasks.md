@@ -34,12 +34,12 @@ Following Go Standard Layout:
 
 **Purpose**: Project initialization and basic directory structure
 
-- [ ] T001 Create Go module with `go mod init` at repository root
-- [ ] T002 [P] Create directory structure per plan.md: cmd/, internal/, pkg/, api/, tests/, docs/, deployments/, config/, migrations/, scripts/
-- [ ] T003 [P] Initialize .gitignore for Go project (binaries, IDE files, vendor/, coverage files)
-- [ ] T004 [P] Create Makefile with targets: build, test, lint, fmt, run, migrate-up, migrate-down, generate, docker-build
-- [ ] T005 [P] Setup golangci-lint configuration in .golangci.yml
-- [ ] T006 [P] Create README.md with project overview and quick start instructions
+- [X] T001 Create Go module with `go mod init` at repository root
+- [X] T002 [P] Create directory structure per plan.md: cmd/, internal/, pkg/, api/, tests/, docs/, deployments/, config/, migrations/, scripts/
+- [X] T003 [P] Initialize .gitignore for Go project (binaries, IDE files, vendor/, coverage files)
+- [X] T004 [P] Create Makefile with targets: build, test, lint, fmt, run, migrate-up, migrate-down, generate, docker-build
+- [X] T005 [P] Setup golangci-lint configuration in .golangci.yml
+- [X] T006 [P] Create README.md with project overview and quick start instructions
 
 ---
 
@@ -51,12 +51,12 @@ Following Go Standard Layout:
 
 ### Configuration & Utilities
 
-- [ ] T007 [P] Implement configuration loader using Viper in internal/infrastructure/config/config.go
-- [ ] T008 [P] Create config struct with database, server, storage, logging settings in internal/infrastructure/config/config.go
-- [ ] T009 [P] Create environment-specific config files: config/config.yaml, config/config.dev.yaml, config/config.prod.yaml, config/.env.example
-- [ ] T010 [P] Implement Zerolog logger wrapper in pkg/logger/logger.go with JSON and console output modes
-- [ ] T011 [P] Create custom error types in pkg/errors/errors.go (NotFoundError, ValidationError, AuthError, InternalError)
-- [ ] T012 [P] Implement JWT utilities in pkg/jwt/jwt.go (Generate, Validate, ParseClaims)
+- [X] T007 [P] Implement configuration loader using Viper in internal/infrastructure/config/config.go
+- [X] T008 [P] Create config struct with database, server, storage, logging settings in internal/infrastructure/config/config.go
+- [X] T009 [P] Create environment-specific config files: config/config.yaml, config/config.dev.yaml, config/config.prod.yaml, config/.env.example
+- [X] T010 [P] Implement Zerolog logger wrapper in pkg/logger/logger.go with JSON and console output modes
+- [X] T011 [P] Create custom error types in pkg/errors/errors.go (NotFoundError, ValidationError, AuthError, InternalError)
+- [X] T012 [P] Implement JWT utilities in pkg/jwt/jwt.go (Generate, Validate, ParseClaims)
 
 ### Database Infrastructure
 
@@ -73,12 +73,13 @@ Following Go Standard Layout:
 
 ### Domain Layer
 
-- [ ] T020 [P] Create User entity in internal/domain/model/user.go with validations
-- [ ] T021 [P] Create Task entity in internal/domain/model/task.go with validations and state transitions
-- [ ] T022 [P] Create Attachment entity in internal/domain/model/attachment.go with file type validations
-- [ ] T023 [P] Create enums for TaskStatus and TaskPriority in internal/domain/model/enums.go
-- [ ] T024 [P] Create Email value object with validation in internal/domain/value_object/email.go
-- [ ] T025 [P] Create Password value object with hashing in internal/domain/value_object/password.go
+- [X] T020 [P] Create User entity in internal/domain/model/user.go with validations
+- [X] T021 [P] Create Task entity in internal/domain/model/task.go with validations and state transitions
+- [X] T022 [P] Create Attachment entity in internal/domain/model/attachment.go with file type validations
+- [X] T023 [P] Create enums for TaskStatus and TaskPriority in internal/domain/model/enums.go
+- [X] T024 [P] Create Email value object with validation in internal/domain/value_object/email.go
+- [X] T025 [P] Create Password value object with hashing in internal/domain/value_object/password.go
+- **Note**: Domain errors implemented in internal/domain/model/errors.go (ErrInvalidEmail, ErrTaskNotFound, etc.)
 - [ ] T026 [P] Define UserRepository interface in internal/domain/repository/user_repository.go
 - [ ] T027 [P] Define TaskRepository interface in internal/domain/repository/task_repository.go
 - [ ] T028 [P] Define AttachmentRepository interface in internal/domain/repository/attachment_repository.go

@@ -1,0 +1,23 @@
+# Development environment overrides
+log:
+  level: "debug"
+  format: "console"  # Pretty console output for development
+
+server:
+  rest:
+    enabled: true
+  grpc:
+    enabled: true
+  graphql:
+    enabled: true  # Enable GraphQL in development
+  websocket:
+    enabled: true  # Enable WebSocket in development
+
+database:
+  postgres:
+    max_open_conns: 10  # Lower for development
+    max_idle_conns: 2
+
+jwt:
+  secret: "dev-secret-not-for-production"
+  expiration_hours: 168  # 7 days for easier development
