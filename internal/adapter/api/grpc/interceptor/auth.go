@@ -15,19 +15,19 @@ import (
 
 // AuthInterceptor handles JWT authentication for gRPC requests
 type AuthInterceptor struct {
-	jwtSecret      string
-	logger         *zerolog.Logger
-	publicMethods  map[string]bool // Methods that don't require authentication
+	jwtSecret     string
+	logger        *zerolog.Logger
+	publicMethods map[string]bool // Methods that don't require authentication
 }
 
 // NewAuthInterceptor creates a new AuthInterceptor
 func NewAuthInterceptor(jwtSecret string, logger *zerolog.Logger) *AuthInterceptor {
 	// Define public methods that don't require authentication
 	publicMethods := map[string]bool{
-		"/task.v1.UserService/Register":      true,
-		"/task.v1.UserService/Login":         true,
-		"/task.v1.HealthService/Check":       true,
-		"/task.v1.HealthService/Ready":       true,
+		"/task.v1.UserService/Register": true,
+		"/task.v1.UserService/Login":    true,
+		"/task.v1.HealthService/Check":  true,
+		"/task.v1.HealthService/Ready":  true,
 	}
 
 	return &AuthInterceptor{

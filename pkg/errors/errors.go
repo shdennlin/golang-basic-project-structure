@@ -112,7 +112,7 @@ func InternalError(message string, err error) *AppError {
 }
 
 // ConflictError creates a conflict error
-func ConflictError(message string) *AppError{
+func ConflictError(message string) *AppError {
 	return &AppError{
 		Code:       "CONFLICT",
 		Message:    message,

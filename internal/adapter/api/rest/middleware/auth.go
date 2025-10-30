@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/shdennlin/golang-basic-project-structure/pkg/jwt"
 	"github.com/rs/zerolog"
+	"github.com/shdennlin/golang-basic-project-structure/pkg/jwt"
 )
 
 // AuthMiddleware provides JWT authentication middleware for Chi router

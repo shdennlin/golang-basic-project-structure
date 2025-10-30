@@ -1,8 +1,490 @@
-# Container Architecture Documentation
+# Architecture Documentation
 
-## Overview
+## Table of Contents
 
-This document describes the containerized architecture of the golang-basic-project-structure application, including service dependencies, volume strategy, network architecture, and development workflow.
+- [Clean Architecture Overview](#clean-architecture-overview)
+- [Domain-Driven Design Patterns](#domain-driven-design-patterns)
+- [Dependency Flow](#dependency-flow)
+- [Container Architecture](#container-architecture)
+
+---
+
+## Clean Architecture Overview
+
+This project implements **Clean Architecture** (also known as Hexagonal Architecture or Ports & Adapters) to maintain separation of concerns, testability, and framework independence.
+
+### Architecture Layers
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                   External World                         │
+│  (HTTP, gRPC, GraphQL, WebSocket, Database, Storage)    │
+└─────────────────────┬───────────────────────────────────┘
+                      │
+┌─────────────────────▼───────────────────────────────────┐
+│              Infrastructure Layer                        │
+│  • Server initialization (REST, gRPC, GraphQL, WS)      │
+│  • Database connections (PostgreSQL, MongoDB)            │
+│  • Storage clients (MinIO)                               │
+│  • Configuration management (Viper)                      │
+│  • Dependency injection (Wire/Manual DI)                 │
+└─────────────────────┬───────────────────────────────────┘
+                      │
+┌─────────────────────▼───────────────────────────────────┐
+│               Adapter Layer                              │
+│  • API Handlers (REST, gRPC, GraphQL, WebSocket)         │
+│  • Repository Implementations (PostgreSQL, MongoDB)      │
+│  • Storage Implementations (MinIO, Local)                │
+│  • Middleware (Auth, Logging, Metrics, Tracing)          │
+└─────────────────────┬───────────────────────────────────┘
+                      │
+┌─────────────────────▼───────────────────────────────────┐
+│            Application Layer                             │
+│  • Business Logic Services (UserService, TaskService)    │
+│  • Use Cases (CreateTask, UpdateUser, etc.)              │
+│  • Service orchestration                                 │
+└─────────────────────┬───────────────────────────────────┘
+                      │
+┌─────────────────────▼───────────────────────────────────┐
+│               Domain Layer                               │
+│  • Entities (User, Task, Attachment)                     │
+│  • Value Objects (Email, Password)                       │
+│  • Repository Interfaces                                 │
+│  • Domain logic and business rules                       │
+│  • Enums (TaskStatus, TaskPriority)                      │
+└──────────────────────────────────────────────────────────┘
+```
+
+### Layer Responsibilities
+
+#### 1. Domain Layer (Core)
+**Location**: `internal/domain/`
+
+The innermost layer containing pure business logic with **zero external dependencies**.
+
+**Components**:
+- **Entities** (`model/`): Core business objects (User, Task, Attachment)
+- **Value Objects** (`value_object/`): Immutable values with validation (Email, Password)
+- **Repository Interfaces** (`repository/`): Abstract data access contracts
+- **Domain Logic**: Business rules and invariants
+
+**Rules**:
+- ✅ No imports from outer layers
+- ✅ Framework-independent (no Chi, GORM, etc.)
+- ✅ Database-agnostic
+- ✅ Testable in isolation
+
+**Example**:
+```go
+// internal/domain/model/task.go
+type Task struct {
+    ID          string
+    UserID      string
+    Title       string
+    Description string
+    Status      TaskStatus
+    Priority    TaskPriority
+    DueDate     *time.Time
+    CompletedAt *time.Time
+    CreatedAt   time.Time
+    UpdatedAt   time.Time
+}
+
+// Domain logic lives in the entity
+func (t *Task) Complete() error {
+    if t.Status == TaskStatusCompleted {
+        return errors.New("task already completed")
+    }
+    now := time.Now()
+    t.Status = TaskStatusCompleted
+    t.CompletedAt = &now
+    return nil
+}
+```
+
+#### 2. Application Layer (Use Cases)
+**Location**: `internal/application/`
+
+Orchestrates domain entities to implement use cases and business workflows.
+
+**Components**:
+- **Services** (`service/`): Business logic coordinators (UserService, TaskService)
+- **Use Cases**: Specific business operations (CreateTask, UpdateUser)
+- **Service Interfaces**: Contracts for external dependencies
+
+**Rules**:
+- ✅ Can depend on Domain Layer
+- ✅ Defines interfaces for repositories (implemented in Adapter layer)
+- ✅ Framework-independent
+- ✅ Contains business logic but no I/O operations
+
+**Example**:
+```go
+// internal/application/service/task_service.go
+type TaskService struct {
+    taskRepo   repository.TaskRepository
+    logger     logger.Logger
+}
+
+func (s *TaskService) CreateTask(ctx context.Context, userID, title string) (*model.Task, error) {
+    // Business logic
+    task := &model.Task{
+        ID:        uuid.New().String(),
+        UserID:    userID,
+        Title:     title,
+        Status:    model.TaskStatusPending,
+        Priority:  model.TaskPriorityMedium,
+        CreatedAt: time.Now(),
+        UpdatedAt: time.Now(),
+    }
+
+    // Delegate persistence to repository
+    if err := s.taskRepo.Create(ctx, task); err != nil {
+        return nil, err
+    }
+
+    return task, nil
+}
+```
+
+#### 3. Adapter Layer (Interface Implementations)
+**Location**: `internal/adapter/`
+
+Implements interfaces defined by Application layer and translates between external systems and domain models.
+
+**Components**:
+- **API Handlers** (`api/`): REST, gRPC, GraphQL, WebSocket handlers
+- **Repository Implementations** (`repository/`): PostgreSQL, MongoDB, etc.
+- **Storage Implementations**: MinIO, local filesystem
+- **Middleware**: Authentication, logging, metrics
+
+**Rules**:
+- ✅ Implements interfaces from Domain/Application layers
+- ✅ Handles data transformation (DTOs ↔ Entities)
+- ✅ Framework-specific code allowed here
+- ✅ No business logic (only coordination and translation)
+
+**Example**:
+```go
+// internal/adapter/repository/postgres/task_repository.go
+type PostgresTaskRepository struct {
+    db *gorm.DB
+}
+
+func (r *PostgresTaskRepository) Create(ctx context.Context, task *model.Task) error {
+    // Transform domain entity to database model
+    dbTask := &TaskModel{
+        ID:        task.ID,
+        UserID:    task.UserID,
+        Title:     task.Title,
+        // ... other fields
+    }
+
+    return r.db.WithContext(ctx).Create(dbTask).Error
+}
+```
+
+#### 4. Infrastructure Layer (Framework Setup)
+**Location**: `internal/infrastructure/`
+
+Handles framework initialization, dependency injection, and cross-cutting concerns.
+
+**Components**:
+- **Dependency Injection** (`di/`): Wire all components together
+- **Database Setup** (`database/`): Connection management, migrations
+- **Server Initialization** (`server/`): REST, gRPC, GraphQL, WebSocket servers
+- **Configuration** (`config/`): Viper-based config loading
+
+**Rules**:
+- ✅ Framework-specific setup (Chi, GORM, gRPC server, etc.)
+- ✅ Wires dependencies (creates instances, injects them)
+- ✅ No business logic
+- ✅ Entry point for application bootstrap
+
+**Example**:
+```go
+// internal/infrastructure/di/container.go
+type Container struct {
+    Config         *config.Config
+    Logger         logger.Logger
+    DB             *gorm.DB
+    TaskRepo       repository.TaskRepository
+    TaskService    *service.TaskService
+    TaskHandler    *handler.TaskHandler
+}
+
+func NewContainer() *Container {
+    // Load config
+    cfg := config.Load()
+
+    // Initialize logger
+    log := logger.New(cfg.Log.Level)
+
+    // Connect to database
+    db := database.ConnectPostgres(cfg.Database.Postgres)
+
+    // Create repository
+    taskRepo := postgres.NewTaskRepository(db)
+
+    // Create service
+    taskService := service.NewTaskService(taskRepo, log)
+
+    // Create handler
+    taskHandler := handler.NewTaskHandler(taskService, log)
+
+    return &Container{
+        Config:      cfg,
+        Logger:      log,
+        DB:          db,
+        TaskRepo:    taskRepo,
+        TaskService: taskService,
+        TaskHandler: taskHandler,
+    }
+}
+```
+
+---
+
+## Domain-Driven Design Patterns
+
+### Entities
+
+**Entities** are objects with a unique identity that persists over time.
+
+**Characteristics**:
+- Have a unique identifier (ID)
+- Mutable (state can change)
+- Identity remains constant even as attributes change
+- Contain domain logic and business rules
+
+**Examples in this project**:
+- `User` (identified by UserID)
+- `Task` (identified by TaskID)
+- `Attachment` (identified by AttachmentID)
+
+### Value Objects
+
+**Value Objects** are immutable objects defined by their attributes, not identity.
+
+**Characteristics**:
+- No unique identifier
+- Immutable (cannot be changed after creation)
+- Equality based on attribute values
+- Often encapsulate validation logic
+
+**Examples in this project**:
+- `Email` (validates email format)
+- `Password` (validates password strength, handles hashing)
+
+```go
+// internal/domain/value_object/email.go
+type Email struct {
+    value string
+}
+
+func NewEmail(email string) (Email, error) {
+    if !isValidEmail(email) {
+        return Email{}, errors.New("invalid email format")
+    }
+    return Email{value: email}, nil
+}
+
+func (e Email) String() string {
+    return e.value
+}
+```
+
+### Repositories
+
+**Repositories** abstract data persistence, providing collection-like interfaces for accessing entities.
+
+**Characteristics**:
+- Defined as interfaces in Domain layer
+- Implemented in Adapter layer
+- Hide persistence details from business logic
+- Enable database switching without changing domain code
+
+**Example**:
+```go
+// internal/domain/repository/task_repository.go (Interface)
+type TaskRepository interface {
+    Create(ctx context.Context, task *model.Task) error
+    GetByID(ctx context.Context, id string) (*model.Task, error)
+    List(ctx context.Context, filter TaskFilter) ([]*model.Task, int64, error)
+    Update(ctx context.Context, task *model.Task) error
+    Delete(ctx context.Context, id string) error
+}
+
+// internal/adapter/repository/postgres/task_repository.go (PostgreSQL Implementation)
+// internal/adapter/repository/mongodb/task_repository.go (MongoDB Implementation)
+```
+
+### Services
+
+**Services** encapsulate business logic that doesn't naturally belong to an entity.
+
+**Characteristics**:
+- Stateless
+- Coordinate multiple entities
+- Implement use cases
+- Orchestrate domain operations
+
+**Example**:
+```go
+// internal/application/service/task_service.go
+type TaskService struct {
+    taskRepo       repository.TaskRepository
+    attachmentRepo repository.AttachmentRepository
+    logger         logger.Logger
+}
+
+func (s *TaskService) CompleteTaskWithAttachmentCleanup(ctx context.Context, taskID string) error {
+    // Orchestrate multiple repositories
+    task, err := s.taskRepo.GetByID(ctx, taskID)
+    if err != nil {
+        return err
+    }
+
+    if err := task.Complete(); err != nil {
+        return err
+    }
+
+    if err := s.taskRepo.Update(ctx, task); err != nil {
+        return err
+    }
+
+    // Delete all attachments
+    attachments, err := s.attachmentRepo.ListByTaskID(ctx, taskID)
+    if err != nil {
+        return err
+    }
+
+    for _, att := range attachments {
+        _ = s.attachmentRepo.Delete(ctx, att.ID)
+    }
+
+    return nil
+}
+```
+
+---
+
+## Dependency Flow
+
+### Dependency Rule
+
+**The Dependency Rule**: Source code dependencies must point **inward only**, from outer layers to inner layers.
+
+```
+Infrastructure → Adapter → Application → Domain
+     (outer)                              (inner)
+```
+
+**What this means**:
+- ✅ Infrastructure can depend on Adapter, Application, Domain
+- ✅ Adapter can depend on Application, Domain
+- ✅ Application can depend on Domain
+- ❌ Domain CANNOT depend on any outer layer
+- ❌ Application CANNOT depend on Adapter or Infrastructure
+- ❌ Adapter CANNOT depend on Infrastructure
+
+### Dependency Inversion Principle
+
+Inner layers define **interfaces**, outer layers provide **implementations**.
+
+**Example**:
+```go
+// Domain layer defines interface (what we need)
+package repository
+
+type TaskRepository interface {
+    Create(ctx context.Context, task *model.Task) error
+}
+
+// Adapter layer implements interface (how we do it)
+package postgres
+
+type PostgresTaskRepository struct {
+    db *gorm.DB
+}
+
+func (r *PostgresTaskRepository) Create(ctx context.Context, task *model.Task) error {
+    // PostgreSQL-specific implementation
+}
+```
+
+### Data Flow
+
+#### Request Flow (Inbound)
+```
+HTTP Request
+    ↓
+REST Handler (Adapter)
+    ↓
+TaskService.CreateTask() (Application)
+    ↓
+Task Entity (Domain)
+    ↓
+TaskRepository Interface (Domain)
+    ↓
+PostgresTaskRepository (Adapter)
+    ↓
+Database
+```
+
+#### Response Flow (Outbound)
+```
+Database
+    ↓
+PostgresTaskRepository returns *Task (Domain entity)
+    ↓
+TaskService returns *Task
+    ↓
+REST Handler converts Task → DTO (JSON)
+    ↓
+HTTP Response
+```
+
+### Cross-Cutting Concerns
+
+Cross-cutting concerns (logging, metrics, tracing) are handled via:
+
+1. **Middleware** (Adapter layer): HTTP/gRPC request/response logging
+2. **Service Decorators** (Application layer): Business logic tracing
+3. **Injected Logger** (all layers): Explicit logging in critical paths
+
+```go
+// Middleware in Adapter layer
+func LoggingMiddleware(logger logger.Logger) func(http.Handler) http.Handler {
+    return func(next http.Handler) http.Handler {
+        return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+            start := time.Now()
+            next.ServeHTTP(w, r)
+            logger.Info("HTTP Request",
+                "method", r.Method,
+                "path", r.URL.Path,
+                "duration", time.Since(start),
+            )
+        })
+    }
+}
+
+// Explicit logging in Application layer
+func (s *TaskService) CreateTask(ctx context.Context, title string) (*model.Task, error) {
+    s.logger.Debug("Creating task", "title", title)
+    // ... business logic
+    s.logger.Info("Task created", "taskID", task.ID)
+    return task, nil
+}
+```
+
+---
+
+## Container Architecture
+
+### Overview
+
+This section describes the containerized architecture of the golang-basic-project-structure application, including service dependencies, volume strategy, network architecture, and development workflow.
 
 ## Architecture Diagram
 

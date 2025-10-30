@@ -8,11 +8,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/rs/zerolog"
 	"github.com/shdennlin/golang-basic-project-structure/internal/application/service"
 	"github.com/shdennlin/golang-basic-project-structure/internal/domain/model"
 	"github.com/shdennlin/golang-basic-project-structure/internal/domain/repository"
 	"github.com/shdennlin/golang-basic-project-structure/pkg/errors"
-	"github.com/rs/zerolog"
 )
 
 // TaskHandler handles task-related requests

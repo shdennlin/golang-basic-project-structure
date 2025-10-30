@@ -2,6 +2,8 @@ package rest
 
 import (
 	"net/http"
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -61,6 +63,15 @@ func NewRouter(container *di.Container, logger *zerolog.Logger) http.Handler {
 
 	// Metrics endpoint (Prometheus)
 	r.Handle("/metrics", promhttp.Handler())
+
+	// ========================================
+	// Swagger/OpenAPI Documentation (SDD - Spec-Driven Development)
+	// ========================================
+	// Serve static OpenAPI specification file
+	r.Get("/swagger/openapi.yaml", serveOpenAPISpec())
+
+	// Serve Swagger UI (loads the static OpenAPI spec)
+	r.Get("/swagger/*", serveSwaggerUI())
 
 	// ========================================
 	// API Routes (v1)
@@ -165,4 +176,76 @@ func NewRouter(container *di.Container, logger *zerolog.Logger) http.Handler {
 	logger.Info().Msg("Chi router configured with all middleware and routes")
 
 	return r
+}
+
+// serveOpenAPISpec returns a handler that serves the OpenAPI specification file
+// Following SDD (Spec-Driven Development): api/openapi/openapi.yaml is the source of truth
+func serveOpenAPISpec() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		// Get the current working directory to locate the api directory
+		specFilePath := filepath.Join("api", "openapi", "openapi.yaml")
+
+		// Read the OpenAPI spec file
+		specData, err := os.ReadFile(specFilePath)
+		if err != nil {
+			http.Error(w, "OpenAPI specification not found", http.StatusNotFound)
+			return
+		}
+
+		// Serve the YAML file with appropriate content type
+		w.Header().Set("Content-Type", "application/x-yaml")
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Write(specData)
+	}
+}
+
+// serveSwaggerUI returns a handler that serves the Swagger UI HTML
+// The UI loads the OpenAPI spec from /swagger/openapi.yaml
+func serveSwaggerUI() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		// If requesting the root /swagger/ or /swagger/index.html, serve the Swagger UI HTML
+		if r.URL.Path == "/swagger/" || r.URL.Path == "/swagger/index.html" {
+			swaggerHTML := `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Task Management API - Swagger UI</title>
+    <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css">
+    <style>
+        html { box-sizing: border-box; overflow: -moz-scrollbars-vertical; overflow-y: scroll; }
+        *, *:before, *:after { box-sizing: inherit; }
+        body { margin: 0; padding: 0; }
+    </style>
+</head>
+<body>
+    <div id="swagger-ui"></div>
+    <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-standalone-preset.js"></script>
+    <script>
+    window.onload = function() {
+        window.ui = SwaggerUIBundle({
+            url: "/swagger/openapi.yaml",
+            dom_id: '#swagger-ui',
+            deepLinking: true,
+            presets: [
+                SwaggerUIBundle.presets.apis,
+                SwaggerUIStandalonePreset
+            ],
+            plugins: [
+                SwaggerUIBundle.plugins.DownloadUrl
+            ],
+            layout: "StandaloneLayout"
+        });
+    };
+    </script>
+</body>
+</html>`
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Write([]byte(swaggerHTML))
+			return
+		}
+
+		// For other paths under /swagger/*, return 404
+		http.NotFound(w, r)
+	}
 }

@@ -69,7 +69,7 @@ func (t *Task) Complete() error {
 	if t.Status == TaskStatusCancelled {
 		return ErrTaskCancelled
 	}
-	
+
 	now := time.Now()
 	t.Status = TaskStatusCompleted
 	t.CompletedAt = &now
@@ -85,7 +85,7 @@ func (t *Task) Cancel() error {
 	if t.Status == TaskStatusCancelled {
 		return ErrTaskCancelled
 	}
-	
+
 	t.Status = TaskStatusCancelled
 	t.UpdatedAt = time.Now()
 	return nil

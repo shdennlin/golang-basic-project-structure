@@ -5,11 +5,11 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/rs/zerolog"
 	"github.com/shdennlin/golang-basic-project-structure/internal/application/service"
 	"github.com/shdennlin/golang-basic-project-structure/internal/domain/model"
 	"github.com/shdennlin/golang-basic-project-structure/pkg/errors"
 	"github.com/shdennlin/golang-basic-project-structure/pkg/jwt"
-	"github.com/rs/zerolog"
 )
 
 // AuthHandler handles authentication-related requests

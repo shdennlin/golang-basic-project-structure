@@ -13,20 +13,20 @@ var (
 	ErrDuplicateEmail  = errors.New("email already exists")
 
 	// Task errors
-	ErrInvalidTitle       = errors.New("title must be between 1 and 200 characters")
-	ErrInvalidDescription = errors.New("description cannot exceed 5000 characters")
-	ErrInvalidPriority    = errors.New("invalid task priority")
-	ErrInvalidStatus      = errors.New("invalid task status")
-	ErrTaskNotFound       = errors.New("task not found")
+	ErrInvalidTitle         = errors.New("title must be between 1 and 200 characters")
+	ErrInvalidDescription   = errors.New("description cannot exceed 5000 characters")
+	ErrInvalidPriority      = errors.New("invalid task priority")
+	ErrInvalidStatus        = errors.New("invalid task status")
+	ErrTaskNotFound         = errors.New("task not found")
 	ErrTaskAlreadyCompleted = errors.New("task is already completed")
-	ErrTaskCancelled      = errors.New("task is cancelled")
-	ErrTaskImmutable      = errors.New("completed or cancelled tasks cannot be modified")
-	ErrUnauthorizedAccess = errors.New("unauthorized to access this task")
+	ErrTaskCancelled        = errors.New("task is cancelled")
+	ErrTaskImmutable        = errors.New("completed or cancelled tasks cannot be modified")
+	ErrUnauthorizedAccess   = errors.New("unauthorized to access this task")
 
 	// Attachment errors
-	ErrInvalidFileName   = errors.New("file name must be between 1 and 255 characters")
-	ErrInvalidFileSize   = errors.New("file size must be between 1 byte and 10MB")
-	ErrInvalidMimeType   = errors.New("file type not allowed")
+	ErrInvalidFileName    = errors.New("file name must be between 1 and 255 characters")
+	ErrInvalidFileSize    = errors.New("file size must be between 1 byte and 10MB")
+	ErrInvalidMimeType    = errors.New("file type not allowed")
 	ErrAttachmentNotFound = errors.New("attachment not found")
 	ErrTooManyAttachments = errors.New("too many attachments for this task")
 

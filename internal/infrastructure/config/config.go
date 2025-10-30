@@ -90,19 +90,19 @@ type SQLiteConfig struct {
 
 // StorageConfig holds object storage configuration
 type StorageConfig struct {
-	Type  string       `mapstructure:"type"` // minio, local
-	MinIO MinIOConfig  `mapstructure:"minio"`
-	Local LocalConfig  `mapstructure:"local"`
+	Type  string      `mapstructure:"type"` // minio, local
+	MinIO MinIOConfig `mapstructure:"minio"`
+	Local LocalConfig `mapstructure:"local"`
 }
 
 // MinIOConfig holds MinIO/S3 configuration
 type MinIOConfig struct {
-	Endpoint   string `mapstructure:"endpoint"`
-	AccessKey  string `mapstructure:"access_key"`
-	SecretKey  string `mapstructure:"secret_key"`
-	Bucket     string `mapstructure:"bucket"`
-	UseSSL     bool   `mapstructure:"use_ssl"`
-	Region     string `mapstructure:"region"`
+	Endpoint  string `mapstructure:"endpoint"`
+	AccessKey string `mapstructure:"access_key"`
+	SecretKey string `mapstructure:"secret_key"`
+	Bucket    string `mapstructure:"bucket"`
+	UseSSL    bool   `mapstructure:"use_ssl"`
+	Region    string `mapstructure:"region"`
 }
 
 // LocalConfig holds local filesystem storage configuration
@@ -137,7 +137,7 @@ type RedisConfig struct {
 
 // ObservabilityConfig holds observability and telemetry configuration
 type ObservabilityConfig struct {
-	ServiceName string       `mapstructure:"service_name"`
+	ServiceName string        `mapstructure:"service_name"`
 	Metrics     MetricsConfig `mapstructure:"metrics"`
 	Tracing     TracingConfig `mapstructure:"tracing"`
 }
@@ -210,16 +210,16 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("server.rest.enabled", true)
 	v.SetDefault("server.rest.port", 8080)
 	v.SetDefault("server.rest.host", "0.0.0.0")
-	
+
 	v.SetDefault("server.grpc.enabled", true)
 	v.SetDefault("server.grpc.port", 9090)
 	v.SetDefault("server.grpc.host", "0.0.0.0")
-	
+
 	v.SetDefault("server.graphql.enabled", false)
 	v.SetDefault("server.graphql.port", 8081)
 	v.SetDefault("server.graphql.host", "0.0.0.0")
 	v.SetDefault("server.graphql.playground_path", "/playground")
-	
+
 	v.SetDefault("server.websocket.enabled", false)
 	v.SetDefault("server.websocket.port", 8082)
 	v.SetDefault("server.websocket.host", "0.0.0.0")
@@ -235,10 +235,10 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("database.postgres.max_open_conns", 25)
 	v.SetDefault("database.postgres.max_idle_conns", 5)
 	v.SetDefault("database.postgres.conn_max_lifetime", "5m")
-	
+
 	v.SetDefault("database.mongodb.uri", "mongodb://localhost:27017")
 	v.SetDefault("database.mongodb.database", "taskdb")
-	
+
 	v.SetDefault("database.sqlite.path", "./data/taskdb.sqlite")
 
 	// Storage defaults
@@ -249,7 +249,7 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("storage.minio.bucket", "tasks")
 	v.SetDefault("storage.minio.use_ssl", false)
 	v.SetDefault("storage.minio.region", "us-east-1")
-	
+
 	v.SetDefault("storage.local.base_path", "./uploads")
 
 	// Log defaults
@@ -275,8 +275,8 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("observability.metrics.namespace", "task_api")
 	v.SetDefault("observability.tracing.enabled", true)
 	v.SetDefault("observability.tracing.exporter_type", "stdout") // stdout for development, jaeger/otlp for production
-	v.SetDefault("observability.tracing.endpoint", "")             // Empty for stdout, set for jaeger/otlp
-	v.SetDefault("observability.tracing.sample_rate", 1.0)         // 100% sampling in development
+	v.SetDefault("observability.tracing.endpoint", "")            // Empty for stdout, set for jaeger/otlp
+	v.SetDefault("observability.tracing.sample_rate", 1.0)        // 100% sampling in development
 }
 
 // validate validates configuration values

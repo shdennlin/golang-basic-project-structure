@@ -37,11 +37,11 @@ func NewTracingProvider(ctx context.Context, cfg config.TracingConfig, serviceNa
 			semconv.ServiceName(serviceName),
 			semconv.ServiceVersion("1.0.0"), // Could be made configurable
 		),
-		resource.WithHost(),        // Add host information
-		resource.WithOS(),          // Add OS information
-		resource.WithProcess(),     // Add process information
-		resource.WithContainer(),   // Add container information (if running in container)
-		resource.WithFromEnv(),     // Add information from OTEL_RESOURCE_ATTRIBUTES env var
+		resource.WithHost(),      // Add host information
+		resource.WithOS(),        // Add OS information
+		resource.WithProcess(),   // Add process information
+		resource.WithContainer(), // Add container information (if running in container)
+		resource.WithFromEnv(),   // Add information from OTEL_RESOURCE_ATTRIBUTES env var
 	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create resource: %w", err)

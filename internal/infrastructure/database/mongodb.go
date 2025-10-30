@@ -14,13 +14,13 @@ import (
 
 // MongoConfig holds MongoDB connection configuration
 type MongoConfig struct {
-	URI             string
-	Database        string
-	MaxPoolSize     uint64
-	MinPoolSize     uint64
-	ConnectTimeout  time.Duration
+	URI              string
+	Database         string
+	MaxPoolSize      uint64
+	MinPoolSize      uint64
+	ConnectTimeout   time.Duration
 	ServerSelTimeout time.Duration
-	SocketTimeout   time.Duration
+	SocketTimeout    time.Duration
 }
 
 // NewMongoConnection creates a new MongoDB database connection

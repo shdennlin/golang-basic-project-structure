@@ -214,7 +214,7 @@ func mapTaskError(err error) error {
 
 	// Foreign key violation (invalid user_id)
 	if strings.Contains(err.Error(), "foreign key constraint") ||
-	   strings.Contains(err.Error(), "violates foreign key") {
+		strings.Contains(err.Error(), "violates foreign key") {
 		return fmt.Errorf("invalid user_id or foreign key constraint: %w", err)
 	}
 

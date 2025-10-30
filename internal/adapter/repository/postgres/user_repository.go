@@ -164,8 +164,8 @@ func mapUserError(err error) error {
 
 	// Duplicate key (unique constraint violation)
 	if errors.Is(err, gorm.ErrDuplicatedKey) ||
-	   strings.Contains(err.Error(), "duplicate key") ||
-	   strings.Contains(err.Error(), "UNIQUE constraint failed") {
+		strings.Contains(err.Error(), "duplicate key") ||
+		strings.Contains(err.Error(), "UNIQUE constraint failed") {
 		return model.ErrDuplicateEmail
 	}
 

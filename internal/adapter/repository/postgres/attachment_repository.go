@@ -109,14 +109,14 @@ func mapAttachmentError(err error) error {
 
 	// Duplicate key (unique storage_key constraint)
 	if errors.Is(err, gorm.ErrDuplicatedKey) ||
-	   strings.Contains(err.Error(), "duplicate key") ||
-	   strings.Contains(err.Error(), "idx_attachments_storage_key") {
+		strings.Contains(err.Error(), "duplicate key") ||
+		strings.Contains(err.Error(), "idx_attachments_storage_key") {
 		return fmt.Errorf("storage key already exists: %w", err)
 	}
 
 	// Foreign key violation (invalid task_id or uploaded_by)
 	if strings.Contains(err.Error(), "foreign key constraint") ||
-	   strings.Contains(err.Error(), "violates foreign key") {
+		strings.Contains(err.Error(), "violates foreign key") {
 		return fmt.Errorf("invalid task_id or uploaded_by: %w", err)
 	}
 

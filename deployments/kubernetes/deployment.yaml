@@ -1,0 +1,323 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: task-api
+  namespace: default
+  labels:
+    app: task-api
+    version: v1
+    component: backend
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: task-api
+  template:
+    metadata:
+      labels:
+        app: task-api
+        version: v1
+        component: backend
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: task-api
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+
+      # Pod affinity for high availability
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                    - key: app
+                      operator: In
+                      values:
+                        - task-api
+                topologyKey: kubernetes.io/hostname
+
+      containers:
+        - name: api
+          image: ghcr.io/shdennlin/golang-basic-project-structure:latest
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - name: rest
+              containerPort: 8080
+              protocol: TCP
+            - name: grpc
+              containerPort: 9090
+              protocol: TCP
+            - name: graphql
+              containerPort: 8081
+              protocol: TCP
+            - name: websocket
+              containerPort: 8082
+              protocol: TCP
+
+          env:
+            # Application settings
+            - name: ENVIRONMENT
+              value: "production"
+
+            # Server configuration
+            - name: SERVER_REST_PORT
+              value: "8080"
+            - name: SERVER_GRPC_PORT
+              value: "9090"
+            - name: SERVER_GRAPHQL_PORT
+              value: "8081"
+            - name: SERVER_WEBSOCKET_PORT
+              value: "8082"
+
+            # Database configuration (from ConfigMap)
+            - name: DATABASE_TYPE
+              valueFrom:
+                configMapKeyRef:
+                  name: task-api-config
+                  key: database.type
+
+            # PostgreSQL configuration (from Secret)
+            - name: DATABASE_POSTGRES_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: task-api-secret
+                  key: postgres.host
+            - name: DATABASE_POSTGRES_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: task-api-secret
+                  key: postgres.port
+            - name: DATABASE_POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: task-api-secret
+                  key: postgres.user
+            - name: DATABASE_POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: task-api-secret
+                  key: postgres.password
+            - name: DATABASE_POSTGRES_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: task-api-secret
+                  key: postgres.database
+            - name: DATABASE_POSTGRES_SSLMODE
+              value: "require"
+
+            # Storage configuration (from Secret)
+            - name: STORAGE_TYPE
+              valueFrom:
+                configMapKeyRef:
+                  name: task-api-config
+                  key: storage.type
+            - name: STORAGE_MINIO_ENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  name: task-api-secret
+                  key: minio.endpoint
+            - name: STORAGE_MINIO_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: task-api-secret
+                  key: minio.accessKey
+            - name: STORAGE_MINIO_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: task-api-secret
+                  key: minio.secretKey
+            - name: STORAGE_MINIO_BUCKET
+              valueFrom:
+                configMapKeyRef:
+                  name: task-api-config
+                  key: storage.bucket
+            - name: STORAGE_MINIO_USE_SSL
+              value: "true"
+
+            # JWT configuration (from Secret)
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: task-api-secret
+                  key: jwt.secret
+            - name: JWT_EXPIRATION_HOURS
+              value: "24"
+
+            # Logging configuration
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: task-api-config
+                  key: log.level
+            - name: LOG_FORMAT
+              value: "json"
+
+            # Observability
+            - name: OTEL_ENABLED
+              value: "true"
+            - name: OTEL_SERVICE_NAME
+              value: "task-api"
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: task-api-config
+                  key: otel.endpoint
+                  optional: true
+
+          # Resource limits
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+
+          # Liveness probe - Check if container is alive
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: rest
+              scheme: HTTP
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 3
+
+          # Readiness probe - Check if container can accept traffic
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: rest
+              scheme: HTTP
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            successThreshold: 1
+            failureThreshold: 3
+
+          # Startup probe - Give app time to start
+          startupProbe:
+            httpGet:
+              path: /health
+              port: rest
+              scheme: HTTP
+            initialDelaySeconds: 0
+            periodSeconds: 5
+            timeoutSeconds: 3
+            successThreshold: 1
+            failureThreshold: 12  # 60 seconds total
+
+          # Security context
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1000
+            capabilities:
+              drop:
+                - ALL
+
+          # Volume mounts for temporary files
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: cache
+              mountPath: /app/cache
+
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: cache
+          emptyDir: {}
+
+      # DNS configuration for faster startup
+      dnsPolicy: ClusterFirst
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+
+      # Graceful shutdown
+      terminationGracePeriodSeconds: 30
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: task-api
+  namespace: default
+  labels:
+    app: task-api
+
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: task-api
+  namespace: default
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: task-api
+
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: task-api
+  namespace: default
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: task-api
+  minReplicas: 3
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Percent
+          value: 50
+          periodSeconds: 60
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 15
+        - type: Pods
+          value: 2
+          periodSeconds: 15
+      selectPolicy: Max

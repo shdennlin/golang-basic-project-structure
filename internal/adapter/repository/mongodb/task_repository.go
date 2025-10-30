@@ -239,8 +239,8 @@ func mapMongoTaskError(err error) error {
 
 	// Duplicate key error
 	if mongo.IsDuplicateKeyError(err) ||
-	   strings.Contains(err.Error(), "E11000") ||
-	   strings.Contains(err.Error(), "duplicate key") {
+		strings.Contains(err.Error(), "E11000") ||
+		strings.Contains(err.Error(), "duplicate key") {
 		return fmt.Errorf("duplicate key error: %w", err)
 	}
 

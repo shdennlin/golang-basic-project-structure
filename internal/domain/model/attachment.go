@@ -22,23 +22,23 @@ type Attachment struct {
 }
 
 const (
-	maxFileSize = 10 * 1024 * 1024 // 10MB
+	maxFileSize           = 10 * 1024 * 1024 // 10MB
 	maxAttachmentsPerTask = 10
 )
 
 // AllowedMimeTypes defines the allowed file types
 var AllowedMimeTypes = map[string]bool{
-	"image/jpeg":      true,
-	"image/png":       true,
-	"image/gif":       true,
-	"image/webp":      true,
-	"application/pdf": true,
+	"image/jpeg":         true,
+	"image/png":          true,
+	"image/gif":          true,
+	"image/webp":         true,
+	"application/pdf":    true,
 	"application/msword": true,
 	"application/vnd.openxmlformats-officedocument.wordprocessingml.document": true,
 	"application/vnd.ms-excel": true,
 	"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": true,
-	"text/plain":     true,
-	"text/markdown":  true,
+	"text/plain":    true,
+	"text/markdown": true,
 }
 
 // NewAttachment creates a new Attachment

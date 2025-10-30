@@ -183,8 +183,8 @@ func mapMongoUserError(err error) error {
 
 	// Duplicate key error (E11000)
 	if mongo.IsDuplicateKeyError(err) ||
-	   strings.Contains(err.Error(), "E11000") ||
-	   strings.Contains(err.Error(), "duplicate key") {
+		strings.Contains(err.Error(), "E11000") ||
+		strings.Contains(err.Error(), "duplicate key") {
 		return model.ErrDuplicateEmail
 	}
 
