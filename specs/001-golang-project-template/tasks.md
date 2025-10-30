@@ -131,15 +131,15 @@ Following Go Standard Layout:
 
 ### Implementation for User Story 1
 
-- [ ] T049 [P] [US1] Create main.go entrypoint in cmd/api/main.go with graceful shutdown
-- [ ] T050 [P] [US1] Implement REST server initialization in internal/infrastructure/server/rest.go using Chi router
-- [ ] T051 [P] [US1] Create health check handler in internal/adapter/api/rest/handler/health_handler.go
-- [ ] T052 [P] [US1] Setup Chi router with middleware in internal/adapter/api/rest/router.go
-- [ ] T053 [P] [US1] Create docker-compose.yml with PostgreSQL, MongoDB, MinIO, Redis services
-- [ ] T054 [P] [US1] Create multi-stage Dockerfile in deployments/docker/Dockerfile
-- [ ] T055 [US1] Wire all components in main.go (config loading, DI container, server start)
-- [ ] T056 [US1] Create initialization script: scripts/generate.sh for running code generation
-- [ ] T057 [US1] Update README.md with complete setup instructions per quickstart.md
+- [X] T049 [P] [US1] Create main.go entrypoint in cmd/api/main.go with graceful shutdown
+- [X] T050 [P] [US1] Implement REST server initialization in internal/infrastructure/server/rest.go using Chi router
+- [X] T051 [P] [US1] Create health check handler in internal/adapter/api/rest/handler/health_handler.go
+- [X] T052 [P] [US1] Setup Chi router with middleware in internal/adapter/api/rest/router.go
+- [X] T053 [P] [US1] Create docker-compose.yml with PostgreSQL, MongoDB, MinIO, Redis services
+- [X] T054 [P] [US1] Create multi-stage Dockerfile in deployments/docker/Dockerfile
+- [X] T055 [US1] Wire all components in main.go (config loading, DI container, server start)
+- [X] T056 [US1] Create initialization script: scripts/generate.sh for running code generation
+- [X] T057 [US1] Update README.md with complete setup instructions per quickstart.md
 
 **Checkpoint**: At this point, project can be initialized and started successfully with `docker compose up`
 

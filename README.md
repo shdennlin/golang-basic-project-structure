@@ -60,27 +60,68 @@ A comprehensive, production-ready Go project template demonstrating modern archi
 
 ### Prerequisites
 
-- **Go** 1.25.3 or higher
-- **Docker** and Docker Compose
+- **Go** 1.25.3 or higher ([Download](https://golang.org/dl/))
+- **Docker** 24+ and Docker Compose 2.0+ ([Download](https://www.docker.com/products/docker-desktop))
 - **Make** (optional, but recommended)
 
-### Installation
+### 5-Minute Quick Start
 
-1. Clone the repository:
+#### 1. Clone and Setup (~1 minute)
+
 ```bash
+# Clone the repository
 git clone https://github.com/shdennlin/golang-basic-project-structure.git
 cd golang-basic-project-structure
+
+# Install Go dependencies
+go mod download
 ```
 
-2. Start all services with Docker Compose:
+#### 2. Start All Services (~2 minutes)
+
 ```bash
+# Start all services (PostgreSQL, MongoDB, MinIO, Redis, API)
 docker compose up -d
+
+# Wait for services to be healthy (~30 seconds)
+docker compose ps  # All services should show "healthy"
+
+# View API logs (optional)
+docker compose logs -f api
 ```
 
-3. Verify the API is running:
+**Services Running**:
+- **REST API**: http://localhost:8080
+- **PostgreSQL**: localhost:5432 (user: `postgres`, pass: `postgres`, db: `taskdb`)
+- **MongoDB**: localhost:27017 (user: `admin`, pass: `admin`)
+- **MinIO**: http://localhost:9000 (console: http://localhost:9001, user: `minioadmin`, pass: `minioadmin`)
+- **Redis**: localhost:6379
+- **Prometheus Metrics**: http://localhost:8080/metrics
+
+#### 3. Verify API is Running (~30 seconds)
+
 ```bash
+# Health check
+curl http://localhost:8080/health
+# Expected: {"status":"healthy","timestamp":"..."}
+
+# Readiness check (verifies database + storage)
+curl http://localhost:8080/ready
+# Expected: {"status":"ready","checks":{"database":"healthy","storage":"healthy"}}
+
+# Health check on /api/v1 path
 curl http://localhost:8080/api/v1/health
-# Expected: {"status":"healthy"}
+# Expected: {"status":"healthy","timestamp":"..."}
+```
+
+#### 4. Stop Services
+
+```bash
+# Stop all services
+docker compose down
+
+# Stop and remove volumes (clean slate)
+docker compose down -v
 ```
 
 ### Access Services
