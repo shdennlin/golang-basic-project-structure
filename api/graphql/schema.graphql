@@ -1,0 +1,348 @@
+# GraphQL Schema for Task Management API
+
+"""
+A user of the task management system
+"""
+type User {
+  """Unique identifier"""
+  id: ID!
+
+  """Email address (unique)"""
+  email: String!
+
+  """Display name"""
+  name: String!
+
+  """Whether the account is active"""
+  isActive: Boolean!
+
+  """When the user was created"""
+  createdAt: Time!
+
+  """When the user was last updated"""
+  updatedAt: Time!
+
+  """Tasks owned by this user"""
+  tasks(
+    """Filter by status"""
+    status: TaskStatus
+
+    """Filter by priority"""
+    priority: TaskPriority
+
+    """Pagination offset"""
+    offset: Int = 0
+
+    """Pagination limit (max 100)"""
+    limit: Int = 20
+  ): TaskConnection!
+}
+
+"""
+A task/todo item
+"""
+type Task {
+  """Unique identifier"""
+  id: ID!
+
+  """User who owns this task"""
+  user: User!
+
+  """Task title"""
+  title: String!
+
+  """Detailed description (optional)"""
+  description: String
+
+  """Current status"""
+  status: TaskStatus!
+
+  """Priority level"""
+  priority: TaskPriority!
+
+  """When the task is due (optional)"""
+  dueDate: Time
+
+  """When the task was completed (if completed)"""
+  completedAt: Time
+
+  """When the task was created"""
+  createdAt: Time!
+
+  """When the task was last updated"""
+  updatedAt: Time!
+
+  """Attachments for this task"""
+  attachments: [Attachment!]!
+
+  """Whether the task is overdue"""
+  isOverdue: Boolean!
+}
+
+"""
+A file attachment for a task
+"""
+type Attachment {
+  """Unique identifier"""
+  id: ID!
+
+  """Task this attachment belongs to"""
+  task: Task!
+
+  """Original file name"""
+  fileName: String!
+
+  """File size in bytes"""
+  fileSize: Int!
+
+  """MIME type"""
+  mimeType: String!
+
+  """User who uploaded this file"""
+  uploadedBy: User!
+
+  """When the file was uploaded"""
+  createdAt: Time!
+
+  """Presigned download URL (expires in 1 hour)"""
+  downloadUrl: String!
+}
+
+"""
+Authentication response
+"""
+type AuthPayload {
+  """Authenticated user"""
+  user: User!
+
+  """JWT access token"""
+  token: String!
+
+  """When the token expires"""
+  expiresAt: Time!
+}
+
+"""
+Paginated task connection
+"""
+type TaskConnection {
+  """List of tasks"""
+  tasks: [Task!]!
+
+  """Total count of tasks matching the filter"""
+  total: Int!
+
+  """Current offset"""
+  offset: Int!
+
+  """Current limit"""
+  limit: Int!
+
+  """Whether there are more results"""
+  hasMore: Boolean!
+}
+
+"""
+Task status enum
+"""
+enum TaskStatus {
+  """Task created but not started"""
+  PENDING
+
+  """Task is being worked on"""
+  IN_PROGRESS
+
+  """Task finished successfully"""
+  COMPLETED
+
+  """Task cancelled/abandoned"""
+  CANCELLED
+}
+
+"""
+Task priority enum
+"""
+enum TaskPriority {
+  """Can be done when time permits"""
+  LOW
+
+  """Normal priority"""
+  MEDIUM
+
+  """Should be completed soon"""
+  HIGH
+
+  """Needs immediate attention"""
+  URGENT
+}
+
+"""
+Root Query type
+"""
+type Query {
+  """Get the current authenticated user"""
+  me: User! @auth
+
+  """Get a task by ID"""
+  task(id: ID!): Task @auth
+
+  """List tasks for the authenticated user"""
+  tasks(
+    """Filter by status"""
+    status: TaskStatus
+
+    """Filter by priority"""
+    priority: TaskPriority
+
+    """Filter tasks due before this date"""
+    dueBefore: Time
+
+    """Filter tasks due after this date"""
+    dueAfter: Time
+
+    """Pagination offset"""
+    offset: Int = 0
+
+    """Pagination limit (max 100)"""
+    limit: Int = 20
+  ): TaskConnection! @auth
+
+  """Get overdue tasks"""
+  overdueTasks: [Task!]! @auth
+
+  """Get an attachment by ID"""
+  attachment(id: ID!): Attachment @auth
+}
+
+"""
+Root Mutation type
+"""
+type Mutation {
+  """
+  Register a new user
+  """
+  register(input: RegisterInput!): AuthPayload!
+
+  """
+  Login and get JWT token
+  """
+  login(input: LoginInput!): AuthPayload!
+
+  """
+  Update current user profile
+  """
+  updateMe(input: UpdateUserInput!): User! @auth
+
+  """
+  Create a new task
+  """
+  createTask(input: CreateTaskInput!): Task! @auth
+
+  """
+  Update an existing task
+  """
+  updateTask(id: ID!, input: UpdateTaskInput!): Task! @auth
+
+  """
+  Delete a task
+  """
+  deleteTask(id: ID!): Boolean! @auth
+
+  """
+  Upload an attachment to a task
+  """
+  uploadAttachment(taskId: ID!, file: Upload!): Attachment! @auth
+
+  """
+  Delete an attachment
+  """
+  deleteAttachment(id: ID!): Boolean! @auth
+}
+
+"""
+Input for user registration
+"""
+input RegisterInput {
+  """Email address"""
+  email: String!
+
+  """Display name (2-100 characters)"""
+  name: String!
+
+  """Password (minimum 8 characters)"""
+  password: String!
+}
+
+"""
+Input for user login
+"""
+input LoginInput {
+  """Email address"""
+  email: String!
+
+  """Password"""
+  password: String!
+}
+
+"""
+Input for updating user profile
+"""
+input UpdateUserInput {
+  """New email address (optional)"""
+  email: String
+
+  """New display name (optional)"""
+  name: String
+}
+
+"""
+Input for creating a task
+"""
+input CreateTaskInput {
+  """Task title (required, 1-200 characters)"""
+  title: String!
+
+  """Detailed description (optional, max 5000 characters)"""
+  description: String
+
+  """Priority level (default: MEDIUM)"""
+  priority: TaskPriority = MEDIUM
+
+  """When the task is due (optional)"""
+  dueDate: Time
+}
+
+"""
+Input for updating a task
+"""
+input UpdateTaskInput {
+  """New title (optional)"""
+  title: String
+
+  """New description (optional, use empty string to clear)"""
+  description: String
+
+  """New status (optional)"""
+  status: TaskStatus
+
+  """New priority (optional)"""
+  priority: TaskPriority
+
+  """New due date (optional, use null to clear)"""
+  dueDate: Time
+}
+
+"""
+RFC 3339 timestamp scalar type
+"""
+scalar Time
+
+"""
+File upload scalar type (multipart/form-data)
+"""
+scalar Upload
+
+"""
+Directive for authentication requirement
+"""
+directive @auth on FIELD_DEFINITION

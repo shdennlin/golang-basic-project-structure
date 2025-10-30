@@ -60,16 +60,16 @@ Following Go Standard Layout:
 
 ### Database Infrastructure
 
-- [ ] T013 Setup PostgreSQL connection with GORM in internal/infrastructure/database/postgres.go
-- [ ] T014 [P] Setup MongoDB connection in internal/infrastructure/database/mongodb.go
-- [ ] T015 [P] Create database migration structure using golang-migrate: migrations/postgres/000001_init_schema.up.sql and .down.sql
-- [ ] T016 [P] Implement migration runner in internal/infrastructure/database/migration.go
-- [ ] T017 Create initial PostgreSQL schema migrations for users, tasks, attachments tables in migrations/postgres/
+- [X] T013 Setup PostgreSQL connection with GORM in internal/infrastructure/database/postgres.go
+- [X] T014 [P] Setup MongoDB connection in internal/infrastructure/database/mongodb.go
+- [X] T015 [P] Create database migration structure using golang-migrate: migrations/postgres/000001_init_schema.up.sql and .down.sql
+- [X] T016 [P] Implement migration runner in internal/infrastructure/database/migration.go
+- [X] T017 Create initial PostgreSQL schema migrations for users, tasks, attachments tables in migrations/postgres/
 
 ### Storage Infrastructure
 
-- [ ] T018 [P] Setup MinIO client in internal/infrastructure/storage/minio.go
-- [ ] T019 [P] Implement local filesystem storage fallback in internal/adapter/repository/storage/local_storage.go
+- [X] T018 [P] Setup MinIO client in internal/infrastructure/storage/minio.go
+- [X] T019 [P] Implement local filesystem storage fallback in internal/adapter/repository/storage/local_storage.go
 
 ### Domain Layer
 
@@ -80,44 +80,44 @@ Following Go Standard Layout:
 - [X] T024 [P] Create Email value object with validation in internal/domain/value_object/email.go
 - [X] T025 [P] Create Password value object with hashing in internal/domain/value_object/password.go
 - **Note**: Domain errors implemented in internal/domain/model/errors.go (ErrInvalidEmail, ErrTaskNotFound, etc.)
-- [ ] T026 [P] Define UserRepository interface in internal/domain/repository/user_repository.go
-- [ ] T027 [P] Define TaskRepository interface in internal/domain/repository/task_repository.go
-- [ ] T028 [P] Define AttachmentRepository interface in internal/domain/repository/attachment_repository.go
-- [ ] T029 [P] Define FileStorage interface in internal/domain/repository/file_storage.go
+- [X] T026 [P] Define UserRepository interface in internal/domain/repository/user_repository.go
+- [X] T027 [P] Define TaskRepository interface in internal/domain/repository/task_repository.go
+- [X] T028 [P] Define AttachmentRepository interface in internal/domain/repository/attachment_repository.go
+- [X] T029 [P] Define FileStorage interface in internal/domain/repository/file_storage.go
 
 ### Repository Implementations
 
-- [ ] T030 [P] Implement PostgreSQL UserRepository in internal/adapter/repository/postgres/user_repository.go
-- [ ] T031 [P] Implement PostgreSQL TaskRepository in internal/adapter/repository/postgres/task_repository.go
-- [ ] T032 [P] Implement PostgreSQL AttachmentRepository in internal/adapter/repository/postgres/attachment_repository.go
-- [ ] T033 [P] Implement MongoDB UserRepository in internal/adapter/repository/mongodb/user_repository.go (alternative)
-- [ ] T034 [P] Implement MongoDB TaskRepository in internal/adapter/repository/mongodb/task_repository.go (alternative)
-- [ ] T035 [P] Implement MinIO FileStorage in internal/adapter/repository/storage/minio_storage.go
+- [X] T030 [P] Implement PostgreSQL UserRepository in internal/adapter/repository/postgres/user_repository.go
+- [X] T031 [P] Implement PostgreSQL TaskRepository in internal/adapter/repository/postgres/task_repository.go
+- [X] T032 [P] Implement PostgreSQL AttachmentRepository in internal/adapter/repository/postgres/attachment_repository.go
+- [X] T033 [P] Implement MongoDB UserRepository in internal/adapter/repository/mongodb/user_repository.go (alternative)
+- [X] T034 [P] Implement MongoDB TaskRepository in internal/adapter/repository/mongodb/task_repository.go (alternative)
+- [X] T035 [P] Implement MinIO FileStorage in internal/adapter/repository/storage/minio_storage.go
 
 ### Application Services
 
-- [ ] T036 [P] Create UserService in internal/application/service/user_service.go (CRUD operations)
-- [ ] T037 [P] Create TaskService in internal/application/service/task_service.go (CRUD, state transitions, filtering)
-- [ ] T038 [P] Create AttachmentService in internal/application/service/attachment_service.go (upload, download, delete with storage integration)
+- [X] T036 [P] Create UserService in internal/application/service/user_service.go (CRUD operations)
+- [X] T037 [P] Create TaskService in internal/application/service/task_service.go (CRUD, state transitions, filtering)
+- [X] T038 [P] Create AttachmentService in internal/application/service/attachment_service.go (upload, download, delete with storage integration)
 
 ### Shared Middleware
 
-- [ ] T039 [P] Implement JWT authentication middleware in pkg/middleware/auth.go
-- [ ] T040 [P] Implement Prometheus metrics middleware in pkg/middleware/metrics.go
-- [ ] T041 [P] Implement OpenTelemetry tracing middleware in pkg/middleware/tracing.go
-- [ ] T042 [P] Implement panic recovery middleware in pkg/middleware/recovery.go
+- [X] T039 [P] Implement JWT authentication middleware in pkg/middleware/auth.go
+- [X] T040 [P] Implement Prometheus metrics middleware in pkg/middleware/metrics.go
+- [X] T041 [P] Implement OpenTelemetry tracing middleware in pkg/middleware/tracing.go
+- [X] T042 [P] Implement panic recovery middleware in pkg/middleware/recovery.go
 
 ### Dependency Injection
 
-- [ ] T043 Create DI container in internal/infrastructure/di/container.go that wires all dependencies (repositories, services, handlers)
+- [X] T043 Create DI container in internal/infrastructure/di/container.go that wires all dependencies (repositories, services, handlers)
 
 ### API Contracts
 
-- [ ] T044 [P] Copy REST OpenAPI spec to api/openapi/openapi.yaml
-- [ ] T045 [P] Copy gRPC proto definitions to api/proto/task/v1/task.proto
-- [ ] T046 [P] Copy GraphQL schema to api/graphql/schema.graphql and gqlgen config
-- [ ] T047 [P] Generate gRPC code with protoc: `make proto`
-- [ ] T048 [P] Generate GraphQL resolvers with gqlgen: `make graphql`
+- [X] T044 [P] Copy REST OpenAPI spec to api/openapi/openapi.yaml
+- [X] T045 [P] Copy gRPC proto definitions to api/proto/task/v1/task.proto
+- [X] T046 [P] Copy GraphQL schema to api/graphql/schema.graphql and gqlgen config
+- [X] T047 [P] Generate gRPC code with protoc: `make proto`
+- [X] T048 [P] Generate GraphQL resolvers with gqlgen: `make graphql`
 
 **Checkpoint**: Foundation ready - user story implementation can now begin in parallel
 
