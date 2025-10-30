@@ -74,9 +74,8 @@ api/graphql/generated/
 internal/adapter/api/graphql/model/
 internal/adapter/api/graphql/schema.resolvers.go
 
-# Air (live reload tool)
+# Air (live reload tool) - only ignore tmp directory, keep config
 tmp/
-.air.toml
 
 # Kubernetes secrets
 deployments/kubernetes/secret.yaml

@@ -55,7 +55,7 @@ node_modules/
 
 # Local development files
 *.local
-.air.toml
+# Note: .air.toml is NOT ignored - it's needed for development containers
 
 # Claude Code files
 claudedocs/

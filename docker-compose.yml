@@ -14,11 +14,15 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./migrations/postgres:/docker-entrypoint-initdb.d
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql  # PostgreSQL socket directory - faster in memory
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 10s
-      timeout: 5s
+      test: ["CMD-SHELL", "pg_isready -U postgres -d taskdb"]
+      interval: 5s
+      timeout: 3s
       retries: 5
+      start_period: 10s
     networks:
       - app-network
 
@@ -35,11 +39,14 @@ services:
     volumes:
       - mongodb_data:/data/db
       - ./migrations/mongodb:/docker-entrypoint-initdb.d
+    tmpfs:
+      - /tmp
     healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
-      interval: 10s
-      timeout: 5s
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 3s
       retries: 5
+      start_period: 10s
     networks:
       - app-network
 
@@ -58,9 +65,10 @@ services:
       - minio_data:/data
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
-      interval: 10s
-      timeout: 5s
+      interval: 5s
+      timeout: 3s
       retries: 5
+      start_period: 10s
     networks:
       - app-network
 
@@ -74,14 +82,16 @@ services:
       - redis_data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
+      interval: 5s
+      timeout: 3s
       retries: 5
+      start_period: 5s
     networks:
       - app-network
 
-  # API Server
+  # API Server (Production mode - default)
   api:
+    profiles: ["production"]
     build:
       context: .
       dockerfile: deployments/docker/Dockerfile
@@ -166,15 +176,127 @@ services:
       - app-network
     restart: unless-stopped
 
+  # API Server (Development mode with hot reload)
+  api-dev:
+    profiles: ["development", ""]  # Default profile (empty string means no --profile needed)
+    build:
+      context: .
+      dockerfile: deployments/docker/Dockerfile.dev
+    container_name: golang-template-api-dev
+    ports:
+      - "8080:8080"  # REST API
+      - "9090:9090"  # gRPC API
+      - "8081:8081"  # GraphQL API
+      - "8082:8082"  # WebSocket API
+      - "2345:2345"  # Delve debugger port
+    environment:
+      # Database configuration
+      DATABASE_TYPE: postgres
+      DATABASE_POSTGRES_HOST: postgres
+      DATABASE_POSTGRES_PORT: 5432
+      DATABASE_POSTGRES_USER: postgres
+      DATABASE_POSTGRES_PASSWORD: postgres
+      DATABASE_POSTGRES_DATABASE: taskdb
+      DATABASE_POSTGRES_SSLMODE: disable
+
+      # MongoDB configuration (alternative)
+      DATABASE_MONGODB_URI: mongodb://admin:admin@mongodb:27017
+      DATABASE_MONGODB_DATABASE: taskdb
+
+      # Storage configuration
+      STORAGE_TYPE: minio
+      STORAGE_MINIO_ENDPOINT: minio:9000
+      STORAGE_MINIO_ACCESS_KEY: minioadmin
+      STORAGE_MINIO_SECRET_KEY: minioadmin
+      STORAGE_MINIO_BUCKET: tasks
+      STORAGE_MINIO_USE_SSL: "false"
+      STORAGE_MINIO_REGION: us-east-1
+
+      # Redis configuration
+      REDIS_ENABLED: "true"
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ""
+      REDIS_DB: 0
+
+      # Server configuration
+      SERVER_REST_ENABLED: "true"
+      SERVER_REST_HOST: "0.0.0.0"
+      SERVER_REST_PORT: 8080
+
+      SERVER_GRPC_ENABLED: "true"
+      SERVER_GRPC_HOST: "0.0.0.0"
+      SERVER_GRPC_PORT: 9090
+
+      SERVER_GRAPHQL_ENABLED: "false"
+      SERVER_GRAPHQL_HOST: "0.0.0.0"
+      SERVER_GRAPHQL_PORT: 8081
+
+      SERVER_WEBSOCKET_ENABLED: "false"
+      SERVER_WEBSOCKET_HOST: "0.0.0.0"
+      SERVER_WEBSOCKET_PORT: 8082
+
+      # Logging configuration (more verbose in dev)
+      LOG_LEVEL: debug
+      LOG_FORMAT: console
+
+      # JWT configuration
+      JWT_SECRET: "development-secret-change-in-production"
+      JWT_EXPIRATION_HOURS: 24
+      JWT_REFRESH_DAYS: 7
+      JWT_ISSUER: golang-basic-project-structure
+
+      # Development mode flag
+      ENVIRONMENT: development
+    volumes:
+      # Mount source code for hot reload
+      - .:/app
+      # Prevent overwriting dependencies
+      - /app/tmp
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - app-network
+    restart: unless-stopped
+
 volumes:
   postgres_data:
     driver: local
+    labels:
+      com.golang-template.description: "PostgreSQL database storage"
+      com.golang-template.service: "postgres"
+      com.golang-template.backup: "true"
   mongodb_data:
     driver: local
+    labels:
+      com.golang-template.description: "MongoDB database storage"
+      com.golang-template.service: "mongodb"
+      com.golang-template.backup: "true"
   minio_data:
     driver: local
+    labels:
+      com.golang-template.description: "MinIO object storage"
+      com.golang-template.service: "minio"
+      com.golang-template.backup: "true"
   redis_data:
     driver: local
+    labels:
+      com.golang-template.description: "Redis cache storage"
+      com.golang-template.service: "redis"
+      com.golang-template.backup: "false"  # Cache can be regenerated
 
 networks:
   app-network:
