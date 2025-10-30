@@ -9,44 +9,92 @@ import (
 	"github.com/shdennlin/golang-basic-project-structure/internal/domain/model"
 	"github.com/shdennlin/golang-basic-project-structure/internal/domain/repository"
 	"github.com/shdennlin/golang-basic-project-structure/pkg/errors"
+	"github.com/shdennlin/golang-basic-project-structure/pkg/logger"
+	"github.com/shdennlin/golang-basic-project-structure/pkg/middleware"
 )
 
 // UserService provides business logic for user operations
 type UserService struct {
 	userRepo repository.UserRepository
+	logger   *logger.Logger
+	metrics  *middleware.MetricsCollector
+	tracer   *middleware.TracingHelper
 }
 
 // NewUserService creates a new UserService instance
-func NewUserService(userRepo repository.UserRepository) *UserService {
+func NewUserService(
+	userRepo repository.UserRepository,
+	log *logger.Logger,
+	metrics *middleware.MetricsCollector,
+	tracer *middleware.TracingHelper,
+) *UserService {
 	return &UserService{
 		userRepo: userRepo,
+		logger:   log,
+		metrics:  metrics,
+		tracer:   tracer,
 	}
 }
 
 // Register creates a new user account
 func (s *UserService) Register(ctx context.Context, email, name, password string) (*model.User, error) {
+	// Start tracing span for this operation
+	ctx, span := s.tracer.StartOperation(ctx, "UserService.Register")
+	defer span.End()
+
+	// Log the operation start
+	s.logger.InfoCtx(ctx, "starting user registration")
+
 	// Check if email already exists
-	existing, err := s.userRepo.FindByEmail(ctx, email)
+	var existing *model.User
+	err := s.tracer.TraceRepositoryCall(ctx, "UserRepository", "FindByEmail", func(ctx context.Context) error {
+		var e error
+		existing, e = s.userRepo.FindByEmail(ctx, email)
+		return e
+	})
+
 	if err == nil && existing != nil {
+		s.logger.WarnCtx(ctx, "registration failed: email already exists")
+		middleware.AddAttribute(ctx, "error.type", "duplicate_email")
 		return nil, errors.ConflictError("email already registered")
 	}
 	if err != nil && err != model.ErrUserNotFound {
+		s.logger.ErrorWithErrCtx(ctx, err, "failed to check email uniqueness")
+		middleware.RecordError(ctx, err)
 		return nil, errors.InternalError("failed to check email uniqueness", err)
 	}
 
 	// Create user entity (domain validation happens here)
 	user, err := model.NewUser(email, name, password)
 	if err != nil {
+		s.logger.ErrorWithErrCtx(ctx, err, "user validation failed")
+		middleware.AddAttribute(ctx, "error.type", "validation_error")
 		return nil, errors.ValidationError(err.Error())
 	}
 
 	// Persist user
-	if err := s.userRepo.Create(ctx, user); err != nil {
+	err = s.tracer.TraceRepositoryCall(ctx, "UserRepository", "Create", func(ctx context.Context) error {
+		return s.userRepo.Create(ctx, user)
+	})
+
+	if err != nil {
 		if err == model.ErrDuplicateEmail {
+			s.logger.WarnCtx(ctx, "registration failed: email already exists (race condition)")
+			middleware.AddAttribute(ctx, "error.type", "duplicate_email_race")
 			return nil, errors.ConflictError("email already registered")
 		}
+		s.logger.ErrorWithErrCtx(ctx, err, "failed to create user")
+		middleware.RecordError(ctx, err)
 		return nil, errors.InternalError("failed to create user", err)
 	}
+
+	// Record business metric
+	s.metrics.IncrementUserRegistrations()
+
+	// Log successful registration
+	s.logger.FromContext(ctx).WithField("user_id", user.ID.String()).Info("user registered successfully")
+	middleware.AddAttribute(ctx, "user.id", user.ID.String())
+	middleware.AddAttribute(ctx, "user.email", email)
 
 	return user, nil
 }

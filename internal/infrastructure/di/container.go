@@ -78,6 +78,11 @@ func NewContainer(cfg *config.Config, logger *zerolog.Logger, appLogger *appLogg
 		return nil, fmt.Errorf("failed to initialize repositories: %w", err)
 	}
 
+	// Initialize observability helpers (before services need them)
+	if err := c.initObservability(); err != nil {
+		return nil, fmt.Errorf("failed to initialize observability: %w", err)
+	}
+
 	// Initialize services
 	if err := c.initServices(); err != nil {
 		return nil, fmt.Errorf("failed to initialize services: %w", err)
@@ -276,9 +281,33 @@ func (c *Container) initRepositories() error {
 }
 
 // initServices initializes application services
+// initObservability initializes observability helpers needed by services
+func (c *Container) initObservability() error {
+	serviceName := "golang-basic-project-structure"
+
+	// Metrics Collector (for business metrics)
+	c.MetricsCollector = middleware.NewMetricsCollector("golang_basic_project")
+	c.Logger.Info().Msg("MetricsCollector initialized")
+
+	// Tracing Helper (for service-level tracing)
+	c.TracingHelper = middleware.NewTracingHelper(serviceName)
+	c.Logger.Info().Msg("TracingHelper initialized")
+
+	// Safe Execution (for error handling)
+	c.SafeExecution = middleware.NewSafeExecution(c.Logger)
+	c.Logger.Info().Msg("SafeExecution initialized")
+
+	return nil
+}
+
 func (c *Container) initServices() error {
 	// User Service
-	c.UserService = service.NewUserService(c.UserRepo)
+	c.UserService = service.NewUserService(
+		c.UserRepo,
+		c.AppLogger,
+		c.MetricsCollector,
+		c.TracingHelper,
+	)
 	c.Logger.Info().Msg("UserService initialized")
 
 	// Task Service
@@ -304,18 +333,15 @@ func (c *Container) initMiddleware() error {
 
 	// Metrics Middleware
 	c.MetricsMiddleware = middleware.NewMetricsMiddleware("golang_basic_project")
-	c.MetricsCollector = middleware.NewMetricsCollector("golang_basic_project")
 	c.Logger.Info().Msg("Metrics Middleware initialized")
 
 	// Tracing Middleware
 	serviceName := "golang-basic-project-structure"
 	c.TracingMiddleware = middleware.NewTracingMiddleware(serviceName)
-	c.TracingHelper = middleware.NewTracingHelper(serviceName)
 	c.Logger.Info().Msg("Tracing Middleware initialized")
 
 	// Recovery Middleware
 	c.RecoveryMiddleware = middleware.NewRecoveryMiddleware(c.Logger)
-	c.SafeExecution = middleware.NewSafeExecution(c.Logger)
 	c.Logger.Info().Msg("Recovery Middleware initialized")
 
 	return nil

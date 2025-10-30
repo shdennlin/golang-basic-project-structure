@@ -10,12 +10,13 @@ import (
 
 // Config holds all configuration for the application
 type Config struct {
-	Server   ServerConfig   `mapstructure:"server"`
-	Database DatabaseConfig `mapstructure:"database"`
-	Storage  StorageConfig  `mapstructure:"storage"`
-	Log      LogConfig      `mapstructure:"log"`
-	JWT      JWTConfig      `mapstructure:"jwt"`
-	Redis    RedisConfig    `mapstructure:"redis"`
+	Server        ServerConfig        `mapstructure:"server"`
+	Database      DatabaseConfig      `mapstructure:"database"`
+	Storage       StorageConfig       `mapstructure:"storage"`
+	Log           LogConfig           `mapstructure:"log"`
+	JWT           JWTConfig           `mapstructure:"jwt"`
+	Redis         RedisConfig         `mapstructure:"redis"`
+	Observability ObservabilityConfig `mapstructure:"observability"`
 }
 
 // ServerConfig holds server-related configuration
@@ -134,6 +135,27 @@ type RedisConfig struct {
 	DB       int    `mapstructure:"db"`
 }
 
+// ObservabilityConfig holds observability and telemetry configuration
+type ObservabilityConfig struct {
+	ServiceName string       `mapstructure:"service_name"`
+	Metrics     MetricsConfig `mapstructure:"metrics"`
+	Tracing     TracingConfig `mapstructure:"tracing"`
+}
+
+// MetricsConfig holds metrics collection configuration
+type MetricsConfig struct {
+	Enabled   bool   `mapstructure:"enabled"`
+	Namespace string `mapstructure:"namespace"`
+}
+
+// TracingConfig holds distributed tracing configuration
+type TracingConfig struct {
+	Enabled      bool    `mapstructure:"enabled"`
+	ExporterType string  `mapstructure:"exporter_type"` // jaeger, zipkin, otlp, stdout
+	Endpoint     string  `mapstructure:"endpoint"`
+	SampleRate   float64 `mapstructure:"sample_rate"` // 0.0 to 1.0 (1.0 = 100%)
+}
+
 // Load loads configuration from files and environment variables
 func Load(configPath string) (*Config, error) {
 	v := viper.New()
@@ -246,6 +268,15 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("redis.port", 6379)
 	v.SetDefault("redis.password", "")
 	v.SetDefault("redis.db", 0)
+
+	// Observability defaults
+	v.SetDefault("observability.service_name", "golang-basic-project-structure")
+	v.SetDefault("observability.metrics.enabled", true)
+	v.SetDefault("observability.metrics.namespace", "task_api")
+	v.SetDefault("observability.tracing.enabled", true)
+	v.SetDefault("observability.tracing.exporter_type", "stdout") // stdout for development, jaeger/otlp for production
+	v.SetDefault("observability.tracing.endpoint", "")             // Empty for stdout, set for jaeger/otlp
+	v.SetDefault("observability.tracing.sample_rate", 1.0)         // 100% sampling in development
 }
 
 // validate validates configuration values
@@ -280,6 +311,17 @@ func validate(cfg *Config) error {
 	// Validate at least one server is enabled
 	if !cfg.Server.REST.Enabled && !cfg.Server.GRPC.Enabled && !cfg.Server.GraphQL.Enabled && !cfg.Server.WebSocket.Enabled {
 		return fmt.Errorf("at least one server interface must be enabled")
+	}
+
+	// Validate tracing exporter type
+	validExporters := map[string]bool{"stdout": true, "jaeger": true, "zipkin": true, "otlp": true}
+	if cfg.Observability.Tracing.Enabled && !validExporters[cfg.Observability.Tracing.ExporterType] {
+		return fmt.Errorf("invalid tracing exporter type: %s (must be stdout, jaeger, zipkin, or otlp)", cfg.Observability.Tracing.ExporterType)
+	}
+
+	// Validate tracing sample rate
+	if cfg.Observability.Tracing.SampleRate < 0.0 || cfg.Observability.Tracing.SampleRate > 1.0 {
+		return fmt.Errorf("invalid tracing sample rate: %f (must be between 0.0 and 1.0)", cfg.Observability.Tracing.SampleRate)
 	}
 
 	return nil

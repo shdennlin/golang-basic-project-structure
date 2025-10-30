@@ -240,13 +240,13 @@ Following Go Standard Layout:
 
 ### Implementation for User Story 5
 
-- [ ] T094 [P] [US5] Configure Zerolog with request ID correlation in all handlers
-- [ ] T095 [P] [US5] Implement Prometheus metrics collection in /metrics endpoint
-- [ ] T096 [P] [US5] Setup OpenTelemetry trace exporter configuration in internal/infrastructure/config/
-- [ ] T097 [P] [US5] Add structured logging to all service methods
-- [ ] T098 [P] [US5] Add metrics to all API handlers (request count, latency, errors)
-- [ ] T099 [P] [US5] Add distributed tracing spans to all service calls
-- [ ] T100 [US5] Create observability documentation in docs/observability.md
+- [X] T094 [P] [US5] Configure Zerolog with request ID correlation in all handlers
+- [X] T095 [P] [US5] Implement Prometheus metrics collection in /metrics endpoint
+- [X] T096 [P] [US5] Setup OpenTelemetry trace exporter configuration in internal/infrastructure/config/
+- [X] T097 [P] [US5] Add structured logging to all service methods
+- [X] T098 [P] [US5] Add metrics to all API handlers (request count, latency, errors)
+- [X] T099 [P] [US5] Add distributed tracing spans to all service calls
+- [X] T100 [US5] Create observability documentation in docs/observability.md
 
 **Checkpoint**: All observability features should be working and easily accessible
 

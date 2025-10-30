@@ -163,3 +163,52 @@ func (l *Logger) GetZerolog() zerolog.Logger {
 func (l *Logger) Event(level zerolog.Level) *zerolog.Event {
 	return l.logger.WithLevel(level)
 }
+
+// FromContext extracts logger from context with request-specific fields
+// If no logger exists in context, returns the base logger with context fields
+func (l *Logger) FromContext(ctx context.Context) *Logger {
+	// Start with a new logger based on current logger
+	newLogger := l.logger
+
+	// Add request ID from context if present
+	if reqID, ok := ctx.Value("request_id").(string); ok && reqID != "" {
+		newLogger = newLogger.With().Str("request_id", reqID).Logger()
+	}
+
+	// Add trace ID from context if present (OpenTelemetry)
+	if traceID, ok := ctx.Value("trace_id").(string); ok && traceID != "" {
+		newLogger = newLogger.With().Str("trace_id", traceID).Logger()
+	}
+
+	// Add user ID from context if present (from authentication)
+	if userID, ok := ctx.Value("user_id").(string); ok && userID != "" {
+		newLogger = newLogger.With().Str("user_id", userID).Logger()
+	}
+
+	return &Logger{logger: newLogger}
+}
+
+// DebugCtx logs a debug message with context fields
+func (l *Logger) DebugCtx(ctx context.Context, msg string) {
+	l.FromContext(ctx).logger.Debug().Msg(msg)
+}
+
+// InfoCtx logs an info message with context fields
+func (l *Logger) InfoCtx(ctx context.Context, msg string) {
+	l.FromContext(ctx).logger.Info().Msg(msg)
+}
+
+// WarnCtx logs a warning message with context fields
+func (l *Logger) WarnCtx(ctx context.Context, msg string) {
+	l.FromContext(ctx).logger.Warn().Msg(msg)
+}
+
+// ErrorCtx logs an error message with context fields
+func (l *Logger) ErrorCtx(ctx context.Context, msg string) {
+	l.FromContext(ctx).logger.Error().Msg(msg)
+}
+
+// ErrorWithErrCtx logs an error with the error object and context fields
+func (l *Logger) ErrorWithErrCtx(ctx context.Context, err error, msg string) {
+	l.FromContext(ctx).logger.Error().Err(err).Msg(msg)
+}
