@@ -202,3 +202,31 @@ func GetCode(err error) string {
 	}
 	return "UNKNOWN_ERROR"
 }
+
+// ========================================
+// Constructor aliases for compatibility
+// ========================================
+
+// NewValidationError creates a new validation error
+func NewValidationError(message string) *AppError {
+	return ValidationError(message)
+}
+
+// NewAuthError creates a new authentication error
+func NewAuthError(message string) *AppError {
+	return AuthError(message)
+}
+
+// NewNotFoundError creates a new not found error
+func NewNotFoundError(resource string) *AppError {
+	return NotFoundError(resource)
+}
+
+// NewInternalError creates a new internal error
+func NewInternalError(message string) *AppError {
+	return &AppError{
+		Code:       "INTERNAL_ERROR",
+		Message:    message,
+		StatusCode: http.StatusInternalServerError,
+	}
+}

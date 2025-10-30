@@ -92,6 +92,7 @@ docker compose logs -f api
 
 **Services Running**:
 - **REST API**: http://localhost:8080
+- **gRPC API**: localhost:9090
 - **PostgreSQL**: localhost:5432 (user: `postgres`, pass: `postgres`, db: `taskdb`)
 - **MongoDB**: localhost:27017 (user: `admin`, pass: `admin`)
 - **MinIO**: http://localhost:9000 (console: http://localhost:9001, user: `minioadmin`, pass: `minioadmin`)
@@ -246,22 +247,121 @@ curl http://localhost:8080/api/v1/tasks \
 
 ### gRPC API
 
+#### Setup grpcurl (gRPC CLI tool)
 ```bash
 # Install grpcurl
 go install github.com/fullstorydev/grpcurl/cmd/grpcurl@latest
 
-# List services
+# List all available services
 grpcurl -plaintext localhost:9090 list
 
-# Call health check
+# Describe a specific service
+grpcurl -plaintext localhost:9090 describe task.v1.TaskService
+```
+
+#### Health Checks
+```bash
+# Basic health check
 grpcurl -plaintext localhost:9090 task.v1.HealthService/Check
 
-# Create task
+# Readiness check (verifies dependencies)
+grpcurl -plaintext localhost:9090 task.v1.HealthService/Ready
+```
+
+#### User Registration and Authentication
+```bash
+# Register a new user
+grpcurl -plaintext \
+  -d '{
+    "email": "user@example.com",
+    "name": "John Doe",
+    "password": "SecurePass123!"
+  }' \
+  localhost:9090 task.v1.UserService/Register
+
+# Login and get token
+grpcurl -plaintext \
+  -d '{
+    "email": "user@example.com",
+    "password": "SecurePass123!"
+  }' \
+  localhost:9090 task.v1.UserService/Login
+
+# Get current user profile (requires auth token)
 grpcurl -plaintext \
   -H "authorization: Bearer YOUR_TOKEN" \
-  -d '{"title":"gRPC Task","priority":2}' \
-  localhost:9090 task.v1.TaskService/CreateTask
+  localhost:9090 task.v1.UserService/GetMe
+
+# Update current user profile
+grpcurl -plaintext \
+  -H "authorization: Bearer YOUR_TOKEN" \
+  -d '{"name": "Jane Doe"}' \
+  localhost:9090 task.v1.UserService/UpdateMe
 ```
+
+#### Task Management
+```bash
+# Create a task
+grpcurl -plaintext \
+  -H "authorization: Bearer YOUR_TOKEN" \
+  -d '{
+    "title": "Complete gRPC integration",
+    "description": "Implement and test gRPC API",
+    "priority": 3
+  }' \
+  localhost:9090 task.v1.TaskService/CreateTask
+
+# Get a specific task
+grpcurl -plaintext \
+  -H "authorization: Bearer YOUR_TOKEN" \
+  -d '{"id": "TASK_UUID"}' \
+  localhost:9090 task.v1.TaskService/GetTask
+
+# List all tasks with filters
+grpcurl -plaintext \
+  -H "authorization: Bearer YOUR_TOKEN" \
+  -d '{
+    "status": 1,
+    "priority": 3,
+    "limit": 10,
+    "offset": 0
+  }' \
+  localhost:9090 task.v1.TaskService/ListTasks
+
+# Update a task
+grpcurl -plaintext \
+  -H "authorization: Bearer YOUR_TOKEN" \
+  -d '{
+    "id": "TASK_UUID",
+    "title": "Updated title",
+    "status": 2,
+    "priority": 2
+  }' \
+  localhost:9090 task.v1.TaskService/UpdateTask
+
+# Delete a task
+grpcurl -plaintext \
+  -H "authorization: Bearer YOUR_TOKEN" \
+  -d '{"id": "TASK_UUID"}' \
+  localhost:9090 task.v1.TaskService/DeleteTask
+```
+
+#### Attachment Operations
+```bash
+# List attachments for a task
+grpcurl -plaintext \
+  -H "authorization: Bearer YOUR_TOKEN" \
+  -d '{"task_id": "TASK_UUID"}' \
+  localhost:9090 task.v1.TaskService/ListAttachments
+
+# Get download URL for an attachment
+grpcurl -plaintext \
+  -H "authorization: Bearer YOUR_TOKEN" \
+  -d '{"id": "ATTACHMENT_UUID"}' \
+  localhost:9090 task.v1.TaskService/GetAttachmentDownloadURL
+```
+
+**Note**: For file uploads via gRPC, use a gRPC client library (Go, Python, etc.) as grpcurl doesn't support streaming file uploads directly.
 
 ### GraphQL API
 

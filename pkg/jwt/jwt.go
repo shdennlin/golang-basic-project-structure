@@ -12,6 +12,7 @@ import (
 type Claims struct {
 	UserID string `json:"user_id"`
 	Email  string `json:"email"`
+	Name   string `json:"name"`
 	jwt.RegisteredClaims
 }
 
@@ -34,11 +35,12 @@ func NewManager(secret, issuer string, expiration, refreshExp time.Duration) *Ma
 }
 
 // Generate generates a new JWT token
-func (m *Manager) Generate(userID, email string) (string, error) {
+func (m *Manager) Generate(userID, email, name string) (string, error) {
 	now := time.Now()
 	claims := Claims{
 		UserID: userID,
 		Email:  email,
+		Name:   name,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ID:        uuid.New().String(),
 			Issuer:    m.issuer,
@@ -59,11 +61,12 @@ func (m *Manager) Generate(userID, email string) (string, error) {
 }
 
 // GenerateRefreshToken generates a refresh token with longer expiration
-func (m *Manager) GenerateRefreshToken(userID, email string) (string, error) {
+func (m *Manager) GenerateRefreshToken(userID, email, name string) (string, error) {
 	now := time.Now()
 	claims := Claims{
 		UserID: userID,
 		Email:  email,
+		Name:   name,
 		RegisteredClaims: jwt.RegisteredClaims{
 			ID:        uuid.New().String(),
 			Issuer:    m.issuer,
@@ -128,7 +131,7 @@ func (m *Manager) Refresh(refreshToken string) (string, error) {
 	}
 
 	// Generate new access token
-	return m.Generate(claims.UserID, claims.Email)
+	return m.Generate(claims.UserID, claims.Email, claims.Name)
 }
 
 // ExtractTokenFromBearer extracts the token from a "Bearer <token>" string
@@ -154,4 +157,49 @@ func TimeUntilExpiration(claims *Claims) time.Duration {
 		return 0
 	}
 	return time.Until(claims.ExpiresAt.Time)
+}
+
+// ========================================
+// Standalone Helper Functions
+// ========================================
+
+// Generate is a standalone function for quick token generation
+func Generate(claims Claims, secret string, expiresAt time.Time) (string, error) {
+	claims.RegisteredClaims = jwt.RegisteredClaims{
+		ID:        uuid.New().String(),
+		Issuer:    "golang-basic-project-structure",
+		Subject:   claims.UserID,
+		IssuedAt:  jwt.NewNumericDate(time.Now()),
+		ExpiresAt: jwt.NewNumericDate(expiresAt),
+		NotBefore: jwt.NewNumericDate(time.Now()),
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	tokenString, err := token.SignedString([]byte(secret))
+	if err != nil {
+		return "", fmt.Errorf("failed to sign token: %w", err)
+	}
+
+	return tokenString, nil
+}
+
+// Validate is a standalone function for quick token validation
+func Validate(tokenString, secret string) (*Claims, error) {
+	token, err := jwt.ParseWithClaims(tokenString, &Claims{}, func(token *jwt.Token) (interface{}, error) {
+		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
+		}
+		return []byte(secret), nil
+	})
+
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse token: %w", err)
+	}
+
+	claims, ok := token.Claims.(*Claims)
+	if !ok || !token.Valid {
+		return nil, fmt.Errorf("invalid token")
+	}
+
+	return claims, nil
 }

@@ -6,11 +6,11 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
-	"github.com/go-chi/cors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/rs/zerolog"
 
 	"github.com/shdennlin/golang-basic-project-structure/internal/adapter/api/rest/handler"
+	restmiddleware "github.com/shdennlin/golang-basic-project-structure/internal/adapter/api/rest/middleware"
 	"github.com/shdennlin/golang-basic-project-structure/internal/infrastructure/di"
 )
 
@@ -43,15 +43,8 @@ func NewRouter(container *di.Container, logger *zerolog.Logger) http.Handler {
 	// Timeout middleware (30 seconds)
 	r.Use(middleware.Timeout(30 * time.Second))
 
-	// CORS middleware
-	r.Use(cors.Handler(cors.Options{
-		AllowedOrigins:   []string{"http://localhost:*", "http://127.0.0.1:*"},
-		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
-		ExposedHeaders:   []string{"Link"},
-		AllowCredentials: true,
-		MaxAge:           300, // Maximum value not ignored by any of major browsers
-	}))
+	// CORS middleware (using custom CORS middleware)
+	r.Use(restmiddleware.NewCORSMiddleware([]string{"http://localhost:*", "http://127.0.0.1:*"}))
 
 	// Compress responses (gzip)
 	r.Use(middleware.Compress(5))
@@ -79,43 +72,74 @@ func NewRouter(container *di.Container, logger *zerolog.Logger) http.Handler {
 		r.Get("/ready", healthHandler.Readiness)
 		r.Get("/live", healthHandler.Liveness)
 
-		// TODO: Add auth routes (login, register, refresh) in Phase 4
-		// r.Route("/auth", func(r chi.Router) {
-		//     authHandler := handler.NewAuthHandler(container)
-		//     r.Post("/login", authHandler.Login)
-		//     r.Post("/register", authHandler.Register)
-		//     r.Post("/refresh", authHandler.RefreshToken)
-		// })
+		// ========================================
+		// Public Auth Routes (no authentication required)
+		// ========================================
+		r.Route("/auth", func(r chi.Router) {
+			authHandler := handler.NewAuthHandler(
+				container.GetUserService(),
+				container.GetConfig().JWT.Secret,
+				logger,
+			)
+			r.Post("/register", authHandler.Register)
+			r.Post("/login", authHandler.Login)
+		})
 
-		// TODO: Add protected user routes in Phase 4
-		// r.Route("/users", func(r chi.Router) {
-		//     r.Use(container.GetAuthMiddleware().HTTP) // Require authentication
-		//     userHandler := handler.NewUserHandler(container)
-		//     r.Get("/me", userHandler.GetMe)
-		//     r.Put("/me", userHandler.UpdateMe)
-		//     r.Get("/{id}", userHandler.GetByID)
-		// })
+		// ========================================
+		// Protected User Routes (authentication required)
+		// ========================================
+		r.Route("/users", func(r chi.Router) {
+			// Apply authentication middleware to all user routes
+			authMiddleware := restmiddleware.NewAuthMiddleware(container.GetConfig().JWT.Secret, logger)
+			r.Use(authMiddleware.Handler)
 
-		// TODO: Add protected task routes in Phase 4
-		// r.Route("/tasks", func(r chi.Router) {
-		//     r.Use(container.GetAuthMiddleware().HTTP) // Require authentication
-		//     taskHandler := handler.NewTaskHandler(container)
-		//     r.Get("/", taskHandler.List)
-		//     r.Post("/", taskHandler.Create)
-		//     r.Get("/{id}", taskHandler.GetByID)
-		//     r.Put("/{id}", taskHandler.Update)
-		//     r.Delete("/{id}", taskHandler.Delete)
-		//
-		//     // Attachment sub-routes
-		//     r.Route("/{taskID}/attachments", func(r chi.Router) {
-		//         attachmentHandler := handler.NewAttachmentHandler(container)
-		//         r.Get("/", attachmentHandler.List)
-		//         r.Post("/", attachmentHandler.Upload)
-		//         r.Get("/{id}", attachmentHandler.GetByID)
-		//         r.Delete("/{id}", attachmentHandler.Delete)
-		//         r.Get("/{id}/download", attachmentHandler.Download)
-		//     })
-		// })
+			userHandler := handler.NewUserHandler(container.GetUserService(), logger)
+
+			r.Get("/", userHandler.ListUsers)
+			r.Get("/{id}", userHandler.GetUser)
+			r.Patch("/{id}", userHandler.UpdateUser)
+			r.Delete("/{id}", userHandler.DeleteUser)
+		})
+
+		// ========================================
+		// Protected Task Routes (authentication required)
+		// ========================================
+		r.Route("/tasks", func(r chi.Router) {
+			// Apply authentication middleware to all task routes
+			authMiddleware := restmiddleware.NewAuthMiddleware(container.GetConfig().JWT.Secret, logger)
+			r.Use(authMiddleware.Handler)
+
+			taskHandler := handler.NewTaskHandler(container.GetTaskService(), logger)
+
+			r.Get("/", taskHandler.ListTasks)
+			r.Post("/", taskHandler.CreateTask)
+			r.Get("/{id}", taskHandler.GetTask)
+			r.Patch("/{id}", taskHandler.UpdateTask)
+			r.Delete("/{id}", taskHandler.DeleteTask)
+
+			// Attachment sub-routes for tasks
+			r.Route("/{taskId}/attachments", func(r chi.Router) {
+				attachmentHandler := handler.NewAttachmentHandler(container.GetAttachmentService(), logger)
+
+				r.Get("/", attachmentHandler.ListAttachments)
+				r.Post("/", attachmentHandler.UploadAttachment)
+			})
+		})
+
+		// ========================================
+		// Protected Attachment Routes (authentication required)
+		// ========================================
+		r.Route("/attachments", func(r chi.Router) {
+			// Apply authentication middleware
+			authMiddleware := restmiddleware.NewAuthMiddleware(container.GetConfig().JWT.Secret, logger)
+			r.Use(authMiddleware.Handler)
+
+			attachmentHandler := handler.NewAttachmentHandler(container.GetAttachmentService(), logger)
+
+			r.Get("/{id}", attachmentHandler.GetAttachment)
+			r.Get("/{id}/download", attachmentHandler.DownloadAttachment)
+			r.Delete("/{id}", attachmentHandler.DeleteAttachment)
+		})
 	})
 
 	// ========================================

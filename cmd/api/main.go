@@ -76,6 +76,16 @@ func main() {
 			Msg("REST server initialized")
 	}
 
+	// Initialize gRPC server (if enabled)
+	var grpcServer *server.GRPCServer
+	if cfg.Server.GRPC.Enabled {
+		grpcServer = server.NewGRPCServer(cfg, container, &zerologLogger)
+		zerologLogger.Info().
+			Str("host", cfg.Server.GRPC.Host).
+			Int("port", cfg.Server.GRPC.Port).
+			Msg("gRPC server initialized")
+	}
+
 	// Setup signal handling for graceful shutdown
 	signalChan := make(chan os.Signal, 1)
 	signal.Notify(signalChan, os.Interrupt, syscall.SIGTERM, syscall.SIGINT)
@@ -97,7 +107,21 @@ func main() {
 		}()
 	}
 
-	// TODO: Add gRPC, GraphQL, and WebSocket servers in Phase 4
+	// Start gRPC server
+	if grpcServer != nil {
+		go func() {
+			addr := fmt.Sprintf("%s:%d", cfg.Server.GRPC.Host, cfg.Server.GRPC.Port)
+			zerologLogger.Info().
+				Str("addr", addr).
+				Msg("Starting gRPC API server")
+
+			if err := grpcServer.Start(addr); err != nil {
+				errChan <- fmt.Errorf("gRPC server error: %w", err)
+			}
+		}()
+	}
+
+	// TODO: Add GraphQL and WebSocket servers if needed in future phases
 
 	zerologLogger.Info().Msg("All enabled servers started successfully")
 	zerologLogger.Info().Msg("Press Ctrl+C to gracefully shutdown")
@@ -128,7 +152,16 @@ func main() {
 		}
 	}
 
-	// TODO: Shutdown gRPC, GraphQL, and WebSocket servers in Phase 4
+	// Shutdown gRPC server
+	if grpcServer != nil {
+		if err := grpcServer.Shutdown(shutdownCtx); err != nil {
+			zerologLogger.Error().Err(err).Msg("Error shutting down gRPC server")
+		} else {
+			zerologLogger.Info().Msg("gRPC server shutdown complete")
+		}
+	}
+
+	// TODO: Shutdown GraphQL and WebSocket servers if needed in future phases
 
 	zerologLogger.Info().Msg("Graceful shutdown completed successfully")
 }

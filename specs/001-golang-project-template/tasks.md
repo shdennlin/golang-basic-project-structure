@@ -153,23 +153,23 @@ Following Go Standard Layout:
 
 ### REST API Implementation
 
-- [ ] T058 [P] [US2] Create AuthHandler in internal/adapter/api/rest/handler/auth_handler.go (register, login)
-- [ ] T059 [P] [US2] Create UserHandler in internal/adapter/api/rest/handler/user_handler.go (CRUD)
-- [ ] T060 [P] [US2] Create TaskHandler in internal/adapter/api/rest/handler/task_handler.go (CRUD, filtering)
-- [ ] T061 [P] [US2] Create AttachmentHandler in internal/adapter/api/rest/handler/attachment_handler.go (upload, download, delete)
-- [ ] T062 [P] [US2] Implement Chi authentication middleware in internal/adapter/api/rest/middleware/auth.go
-- [ ] T063 [P] [US2] Implement Chi logging middleware in internal/adapter/api/rest/middleware/logging.go
-- [ ] T064 [P] [US2] Implement Chi CORS middleware in internal/adapter/api/rest/middleware/cors.go
-- [ ] T065 [US2] Register all REST routes in internal/adapter/api/rest/router.go with versioning (/api/v1/)
+- [X] T058 [P] [US2] Create AuthHandler in internal/adapter/api/rest/handler/auth_handler.go (register, login)
+- [X] T059 [P] [US2] Create UserHandler in internal/adapter/api/rest/handler/user_handler.go (CRUD)
+- [X] T060 [P] [US2] Create TaskHandler in internal/adapter/api/rest/handler/task_handler.go (CRUD, filtering)
+- [X] T061 [P] [US2] Create AttachmentHandler in internal/adapter/api/rest/handler/attachment_handler.go (upload, download, delete)
+- [X] T062 [P] [US2] Implement Chi authentication middleware in internal/adapter/api/rest/middleware/auth.go
+- [X] T063 [P] [US2] Implement Chi logging middleware in internal/adapter/api/rest/middleware/logging.go
+- [X] T064 [P] [US2] Implement Chi CORS middleware in internal/adapter/api/rest/middleware/cors.go
+- [X] T065 [US2] Register all REST routes in internal/adapter/api/rest/router.go with versioning (/api/v1/)
 
 ### gRPC API Implementation (REQUIRED)
 
-- [ ] T066 [P] [US2] Implement TaskServer gRPC service in internal/adapter/api/grpc/server/task_server.go
-- [ ] T067 [P] [US2] Implement UserServer gRPC service in internal/adapter/api/grpc/server/user_server.go
-- [ ] T068 [P] [US2] Implement HealthServer gRPC service in internal/adapter/api/grpc/server/health_server.go
-- [ ] T069 [P] [US2] Create gRPC auth interceptor in internal/adapter/api/grpc/interceptor/auth.go
-- [ ] T070 [P] [US2] Create gRPC logging interceptor in internal/adapter/api/grpc/interceptor/logging.go
-- [ ] T071 [US2] Initialize gRPC server in internal/infrastructure/server/grpc.go with interceptors
+- [X] T066 [P] [US2] Implement TaskServer gRPC service in internal/adapter/api/grpc/server/task_server.go
+- [X] T067 [P] [US2] Implement UserServer gRPC service in internal/adapter/api/grpc/server/user_server.go
+- [X] T068 [P] [US2] Implement HealthServer gRPC service in internal/adapter/api/grpc/server/health_server.go
+- [X] T069 [P] [US2] Create gRPC auth interceptor in internal/adapter/api/grpc/interceptor/auth.go
+- [X] T070 [P] [US2] Create gRPC logging interceptor in internal/adapter/api/grpc/interceptor/logging.go
+- [X] T071 [US2] Initialize gRPC server in internal/infrastructure/server/grpc.go with interceptors
 
 ### GraphQL API Implementation (OPTIONAL)
 
@@ -185,9 +185,9 @@ Following Go Standard Layout:
 
 ### Integration
 
-- [ ] T078 [US2] Update main.go to start all enabled interfaces (REST, gRPC, GraphQL, WebSocket)
-- [ ] T079 [US2] Update docker-compose.yml to expose all API ports
-- [ ] T080 [US2] Update README.md with examples for calling each API interface
+- [X] T078 [US2] Update main.go to start all enabled interfaces (REST, gRPC, GraphQL, WebSocket)
+- [X] T079 [US2] Update docker-compose.yml to expose all API ports
+- [X] T080 [US2] Update README.md with examples for calling each API interface
 
 **Checkpoint**: All API interfaces (at minimum REST + gRPC) should be functional and accessible
 

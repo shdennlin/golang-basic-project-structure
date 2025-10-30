@@ -63,3 +63,21 @@ func (p TaskPriority) ToInt() int {
 		return 0
 	}
 }
+
+// ParseTaskStatus parses a string into a TaskStatus
+func ParseTaskStatus(s string) (TaskStatus, error) {
+	status := TaskStatus(s)
+	if !status.IsValid() {
+		return "", ErrInvalidStatus
+	}
+	return status, nil
+}
+
+// ParseTaskPriority parses a string into a TaskPriority
+func ParseTaskPriority(s string) (TaskPriority, error) {
+	priority := TaskPriority(s)
+	if !priority.IsValid() {
+		return "", ErrInvalidPriority
+	}
+	return priority, nil
+}
