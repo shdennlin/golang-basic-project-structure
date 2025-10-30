@@ -81,9 +81,20 @@ migrate-create: ## Create a new migration (usage: make migrate-create NAME=creat
 	@echo "Creating migration: $(NAME)"
 	migrate create -ext sql -dir migrations/postgres -seq $(NAME)
 
-db-seed: ## Seed database with test data
-	@echo "Seeding database..."
-	$(GOCMD) run scripts/seed/main.go
+# Seeding uses shell script + HTTP API approach instead of direct DB access
+# This validates the entire stack: auth → business logic → repository → database
+# and works database-agnostically through the API layer
+db-seed: ## Seed database with test data (PostgreSQL)
+	@./scripts/seed.sh postgres
+
+db-seed-mongodb: ## Seed database with test data (MongoDB)
+	@./scripts/seed.sh mongodb
+
+db-seed-sqlite: ## Seed database with test data (SQLite)
+	@./scripts/seed.sh sqlite
+
+db-seed-clean: ## Clean and seed database with test data (PostgreSQL)
+	@./scripts/seed.sh postgres --clean
 
 ## Code Generation
 

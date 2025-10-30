@@ -32,8 +32,8 @@ coverage.txt
 coverage.html
 *.test
 
-# Generated files (will be regenerated during build)
-api/proto/**/*.pb.go
+# Generated files
+# api/proto/**/*.pb.go  # Include proto files in Docker builds (they're committed to git)
 api/graphql/generated/
 
 # Specification files (not needed in runtime)

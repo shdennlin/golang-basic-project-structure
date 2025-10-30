@@ -201,13 +201,13 @@ Following Go Standard Layout:
 
 ### Implementation for User Story 3
 
-- [ ] T081 [P] [US3] Create MongoDB initialization script in migrations/mongodb/init.js
-- [ ] T082 [US3] Update DI container to support database type selection (PostgreSQL vs MongoDB) based on config
-- [ ] T083 [US3] Implement database health check in health_handler.go for both database types
-- [ ] T084 [US3] Implement storage health check in health_handler.go for MinIO
-- [ ] T085 [P] [US3] Create example data seeding script in scripts/seed.sh
-- [ ] T086 [US3] Update docker-compose.yml to support both PostgreSQL and MongoDB configurations
-- [ ] T087 [US3] Update README.md with instructions for switching database backends
+- [X] T081 [P] [US3] Create MongoDB initialization script in migrations/mongodb/init.js
+- [X] T082 [US3] Update DI container to support database type selection (PostgreSQL vs MongoDB) based on config
+- [X] T083 [US3] Implement database health check in health_handler.go for both database types
+- [X] T084 [US3] Implement storage health check in health_handler.go for MinIO
+- [X] T085 [P] [US3] Create example data seeding script in scripts/seed.sh
+- [X] T086 [US3] Update docker-compose.yml to support both PostgreSQL and MongoDB configurations
+- [X] T087 [US3] Update README.md with instructions for switching database backends
 
 **Checkpoint**: Application should work with both PostgreSQL and MongoDB without code changes, only config changes
 

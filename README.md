@@ -430,6 +430,309 @@ log:
   format: json  # json or console
 ```
 
+### Database Configuration
+
+The project supports multiple database backends demonstrating database-agnostic architecture patterns. You can switch between databases by changing the `DATABASE_TYPE` environment variable or the `database.type` configuration value.
+
+#### Supported Databases
+
+- **PostgreSQL** (Primary, Recommended) - Full relational database with ACID compliance
+- **MongoDB** (Alternative) - Document database for demonstrating NoSQL patterns
+- **SQLite** (Testing) - Lightweight database for development and testing
+
+#### PostgreSQL Configuration (Default)
+
+PostgreSQL is the recommended database for production use with full support for all features.
+
+**Docker Compose** (Recommended):
+```bash
+# Start with PostgreSQL (default)
+docker compose up -d
+
+# Services will use PostgreSQL automatically
+```
+
+**Manual Configuration**:
+```yaml
+# config/config.yaml
+database:
+  type: postgres
+  postgres:
+    host: localhost
+    port: 5432
+    user: postgres
+    password: postgres
+    database: taskdb
+    sslmode: disable
+    maxOpenConns: 25
+    maxIdleConns: 5
+    connMaxLifetime: 5m
+```
+
+**Environment Variables**:
+```bash
+DATABASE_TYPE=postgres
+DATABASE_POSTGRES_HOST=localhost
+DATABASE_POSTGRES_PORT=5432
+DATABASE_POSTGRES_USER=postgres
+DATABASE_POSTGRES_PASSWORD=postgres
+DATABASE_POSTGRES_DATABASE=taskdb
+DATABASE_POSTGRES_SSLMODE=disable
+```
+
+#### MongoDB Configuration (Alternative)
+
+MongoDB demonstrates document-oriented storage with embedded attachments pattern.
+
+**Docker Compose**:
+```bash
+# Change database type in docker-compose.yml
+# Set: DATABASE_TYPE: "mongodb"
+docker compose up -d
+
+# Or override via environment
+DATABASE_TYPE=mongodb docker compose up -d
+```
+
+**Configuration**:
+```yaml
+# config/config.yaml
+database:
+  type: mongodb
+  mongodb:
+    uri: mongodb://admin:admin@localhost:27017
+    database: taskdb
+    timeout: 10s
+    maxPoolSize: 100
+```
+
+**Environment Variables**:
+```bash
+DATABASE_TYPE=mongodb
+DATABASE_MONGODB_URI=mongodb://admin:admin@localhost:27017
+DATABASE_MONGODB_DATABASE=taskdb
+```
+
+**Initialize MongoDB** (First time only):
+```bash
+# Run initialization script to create collections and indexes
+docker compose exec mongodb mongosh taskdb /docker-entrypoint-initdb.d/init.js
+
+# Or copy and run manually
+docker cp migrations/mongodb/init.js golang-template-mongodb:/tmp/
+docker compose exec mongodb mongosh taskdb /tmp/init.js
+```
+
+#### SQLite Configuration (Testing)
+
+SQLite is perfect for local development and testing without external dependencies.
+
+**Configuration**:
+```yaml
+# config/config.yaml
+database:
+  type: sqlite
+  sqlite:
+    path: ./data/taskdb.sqlite
+    maxOpenConns: 1
+```
+
+**Environment Variables**:
+```bash
+DATABASE_TYPE=sqlite
+DATABASE_SQLITE_PATH=./data/taskdb.sqlite
+```
+
+**Note**: SQLite uses a single file and doesn't require a separate server.
+
+#### Switching Between Databases
+
+The application is designed to work with any supported database without code changes. Here's how to switch:
+
+**Method 1: Docker Compose (Recommended)**
+
+1. Edit `docker-compose.yml`:
+```yaml
+# Change this line:
+DATABASE_TYPE: "postgres"  # or "mongodb" or "sqlite"
+```
+
+2. Restart services:
+```bash
+docker compose down
+docker compose up -d
+```
+
+**Method 2: Environment Variable**
+
+```bash
+# Stop current services
+docker compose down
+
+# Start with different database
+DATABASE_TYPE=mongodb docker compose up -d
+
+# Or for local development
+export DATABASE_TYPE=mongodb
+make run
+```
+
+**Method 3: Configuration File**
+
+1. Edit `config/config.yaml` or `config/config.dev.yaml`:
+```yaml
+database:
+  type: mongodb  # Change from 'postgres' to 'mongodb' or 'sqlite'
+```
+
+2. Restart the application
+
+#### Seeding Example Data
+
+After switching databases, populate with example data:
+
+```bash
+# Seed PostgreSQL
+./scripts/seed.sh postgres
+
+# Seed MongoDB
+./scripts/seed.sh mongodb
+
+# Seed SQLite
+./scripts/seed.sh sqlite
+
+# Clean existing data before seeding
+./scripts/seed.sh postgres --clean
+```
+
+The seed script creates:
+- 3 sample users (admin@example.com, john.doe@example.com, jane.smith@example.com)
+- 15 sample tasks with various statuses and priorities
+- Passwords: `Admin123!`, `JohnDoe123!`, `JaneSmith123!`
+
+#### Database Feature Comparison
+
+| Feature | PostgreSQL | MongoDB | SQLite |
+|---------|-----------|---------|--------|
+| Production Ready | ✅ Yes | ✅ Yes | ❌ No (testing only) |
+| ACID Transactions | ✅ Full | ⚠️ Limited | ✅ Full |
+| Relationships | ✅ Foreign Keys | 🔄 References | ✅ Foreign Keys |
+| Attachments | Separate table | Embedded documents | Separate table |
+| Full-text Search | ✅ Advanced | ✅ Text indexes | ⚠️ Basic |
+| Scalability | ✅ Excellent | ✅ Excellent | ❌ Single file |
+| Deployment | Container/Server | Container/Server | File-based |
+
+#### Troubleshooting Database Issues
+
+**PostgreSQL Issues**
+
+```bash
+# Check if PostgreSQL is running
+docker compose ps postgres
+
+# View PostgreSQL logs
+docker compose logs postgres
+
+# Connect to PostgreSQL directly
+docker compose exec postgres psql -U postgres -d taskdb
+
+# Check tables
+\dt
+
+# Check for connection issues
+# Ensure DATABASE_POSTGRES_HOST matches docker-compose service name
+```
+
+**MongoDB Issues**
+
+```bash
+# Check if MongoDB is running
+docker compose ps mongodb
+
+# View MongoDB logs
+docker compose logs mongodb
+
+# Connect to MongoDB directly
+docker compose exec mongodb mongosh taskdb
+
+# List collections
+show collections
+
+# Check indexes
+db.users.getIndexes()
+db.tasks.getIndexes()
+
+# Common issue: Authentication
+# Ensure DATABASE_MONGODB_URI includes credentials
+# mongodb://admin:admin@mongodb:27017
+```
+
+**SQLite Issues**
+
+```bash
+# Check if database file exists
+ls -lh data/taskdb.sqlite
+
+# SQLite browser (if installed)
+sqlite3 data/taskdb.sqlite
+
+# List tables
+.tables
+
+# Check schema
+.schema users
+
+# Common issue: File permissions
+chmod 644 data/taskdb.sqlite
+```
+
+**Health Check**
+
+Verify database connectivity via health endpoint:
+
+```bash
+# Check API is healthy
+curl http://localhost:8080/health
+
+# Check database + storage readiness
+curl http://localhost:8080/ready
+# Should return: {"status":"ready","checks":{"database":"healthy","storage":"healthy"}}
+```
+
+#### Migration Between Databases
+
+**Warning**: Direct data migration between database types is not automatic. You need to:
+
+1. **Export data** from current database (via API or database tools)
+2. **Switch database** type in configuration
+3. **Initialize new database** (run migrations/init scripts)
+4. **Import data** into new database (via API or seed script)
+
+**Example Migration Workflow**:
+
+```bash
+# 1. Export data (example using API)
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/tasks > tasks_backup.json
+
+# 2. Stop services
+docker compose down
+
+# 3. Switch to MongoDB
+# Edit docker-compose.yml: DATABASE_TYPE: "mongodb"
+
+# 4. Start with new database
+docker compose up -d
+
+# 5. Initialize MongoDB
+docker compose exec mongodb mongosh taskdb /docker-entrypoint-initdb.d/init.js
+
+# 6. Recreate data
+./scripts/seed.sh mongodb
+# Or import via API using tasks_backup.json
+```
+
+**Note**: For production migrations, use proper backup/restore tools and test thoroughly in staging environment first.
+
 ## Testing
 
 ### Run Tests
