@@ -1,0 +1,49 @@
+# Development Dockerfile with hot reload and debugging support
+# This Dockerfile is optimized for development experience, NOT production use
+
+FROM golang:1.25.3-alpine AS development
+
+# Install development tools and dependencies
+RUN apk add --no-cache \
+    git \
+    make \
+    bash \
+    curl \
+    ca-certificates \
+    tzdata
+
+# Install Air for hot reload
+RUN go install github.com/air-verse/air@latest
+
+# Install Delve debugger for debugging support
+RUN go install github.com/go-delve/delve/cmd/dlv@latest
+
+# Set working directory
+WORKDIR /app
+
+# Copy go mod files first for dependency caching
+COPY go.mod go.sum ./
+RUN go mod download
+
+# Copy the entire source code
+# In development, we'll override this with a bind mount for hot reload
+COPY . .
+
+# Create tmp directory for Air
+RUN mkdir -p /app/tmp
+
+# Expose application ports
+# REST API
+EXPOSE 8080
+# gRPC API
+EXPOSE 9090
+# GraphQL API
+EXPOSE 8081
+# WebSocket API
+EXPOSE 8082
+# Delve debugger port
+EXPOSE 2345
+
+# Default command: use Air for hot reload
+# To enable debugging, override with: dlv debug --headless --listen=:2345 --api-version=2 cmd/api/main.go
+CMD ["air", "-c", ".air.toml"]

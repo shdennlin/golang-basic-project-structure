@@ -1,0 +1,61 @@
+# Git and version control
+.git/
+.gitignore
+.gitattributes
+
+# Build artifacts
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Documentation
+*.md
+docs/
+README.md
+
+# Test files
+tests/
+coverage.txt
+coverage.html
+*.test
+
+# Generated files
+# api/proto/**/*.pb.go  # Include proto files in Docker builds (they're committed to git)
+api/graphql/generated/
+
+# Specification files (not needed in runtime)
+specs/
+.specify/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Node modules (if any)
+node_modules/
+
+# Local development files
+*.local
+# Note: .air.toml is NOT ignored - it's needed for development containers
+
+# Claude Code files
+claudedocs/

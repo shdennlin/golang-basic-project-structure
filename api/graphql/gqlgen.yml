@@ -1,0 +1,50 @@
+# GraphQL schema configuration for gqlgen
+schema:
+  - schema.graphql
+
+# Where should the generated code go?
+exec:
+  filename: internal/adapter/handler/graphql/generated.go
+  package: graphql
+
+# Where should the resolver implementations go?
+model:
+  filename: internal/adapter/handler/graphql/models_gen.go
+  package: graphql
+
+# Where should the resolver interface go?
+resolver:
+  layout: follow-schema
+  dir: internal/adapter/handler/graphql
+  package: graphql
+  filename_template: "{name}.resolvers.go"
+
+# Optional: auto-bind models to Go types
+autobind:
+  - github.com/shdennlin/golang-basic-project-structure/internal/domain/model
+
+# Optional: skip generation of some types if they already exist
+models:
+  ID:
+    model:
+      - github.com/99designs/gqlgen/graphql.ID
+  Int:
+    model:
+      - github.com/99designs/gqlgen/graphql.Int
+  String:
+    model:
+      - github.com/99designs/gqlgen/graphql.String
+  Boolean:
+    model:
+      - github.com/99designs/gqlgen/graphql.Boolean
+  Time:
+    model:
+      - github.com/99designs/gqlgen/graphql.Time
+  Upload:
+    model:
+      - github.com/99designs/gqlgen/graphql.Upload
+
+# Directives
+directives:
+  auth:
+    skip_runtime: false

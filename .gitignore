@@ -1,45 +1,95 @@
-.DS_Store
+# AI
+.claude/
+.mcp.json
+.serena
 
-# temp
-/old
-/web
-*.bak
-*.png
-*.svg
-
-.envrc
-.vscode
-/tmp
-/config/*.yaml
-/listener/**
-/payload/**
-/agent/**
-/malware/**
-!.gitkeep
-
-# If you prefer the allow list template instead of the deny list, see community template:
-# https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
-#
 # Binaries for programs and plugins
 *.exe
 *.exe~
 *.dll
 *.so
 *.dylib
-
-# Test binary, built with `go test -c`
 *.test
-
-# Output of the go coverage tool, specifically when used with LiteIDE
 *.out
 
-# Dependency directories (remove the comment below to include it)
-# vendor/
-
-# Go workspace file
+# Go workspace files
 go.work
+go.work.sum
 
-.env*
-.flaskenv*
-!.env.project
-!.env.vault
+# Build artifacts
+/bin/
+/dist/
+/build/
+*.o
+*.a
+
+# Test and coverage
+coverage.txt
+coverage.html
+*.prof
+*.test
+*.cover
+
+# Dependencies
+/vendor/
+
+# IDE and editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+*.iml
+
+# Environment and config
+.env
+.env.local
+.env.*.local
+*.secret
+config/config.local.yaml
+
+# Logs
+*.log
+logs/
+*.log.*
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Temporary files
+*.tmp
+*.temp
+/tmp/
+
+# Docker volumes
+/data/
+
+# Generated files
+api/proto/**/*.pb.go
+api/graphql/generated/
+internal/adapter/api/graphql/model/
+internal/adapter/api/graphql/schema.resolvers.go
+
+# Air (live reload tool) - only ignore tmp directory, keep config
+tmp/
+
+# Kubernetes secrets
+deployments/kubernetes/secret.yaml
+deployments/kubernetes/*-secret.yaml
+
+# MacOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Linux
+.directory

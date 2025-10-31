@@ -1,0 +1,53 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: task-api-config
+  namespace: default
+  labels:
+    app: task-api
+    component: backend
+data:
+  # Database configuration (non-sensitive)
+  database.type: "postgres"
+
+  # Storage configuration (non-sensitive)
+  storage.type: "minio"
+  storage.bucket: "tasks"
+
+  # Logging configuration
+  log.level: "info"
+  log.format: "json"
+
+  # Observability configuration
+  otel.endpoint: "http://otel-collector:4317"
+  otel.enabled: "true"
+
+  # Server configuration
+  server.rest.enabled: "true"
+  server.grpc.enabled: "true"
+  server.graphql.enabled: "false"
+  server.websocket.enabled: "false"
+
+  # Feature flags
+  features.attachments.enabled: "true"
+  features.attachments.maxSizeMB: "10"
+  features.rateLimit.enabled: "false"
+
+  # Application settings
+  app.name: "Task Management API"
+  app.version: "1.0.0"
+  app.environment: "production"
+
+  # CORS configuration
+  cors.allowedOrigins: "*"
+  cors.allowCredentials: "true"
+
+  # Timeouts and limits
+  server.readTimeout: "30s"
+  server.writeTimeout: "30s"
+  server.shutdownTimeout: "30s"
+
+  # Database connection pool
+  database.maxOpenConns: "25"
+  database.maxIdleConns: "5"
+  database.connMaxLifetime: "5m"
